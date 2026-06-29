@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this pipeline, please cite it using the metadata below."
+type: software
+authors:
+  - family-names: Loganathan
+    given-names: A.L
+    affiliation: "School of Science, Monash University Malaysia"
+    email: aswinileela7@gmail.com
+title: "Net_nf (Nextflow)"
+version: "2.0.0"
+date-released: "2025-01-01"
+url: "https://github.com/aswinileela/Net_nf"
+license: MIT
+keywords: [bioinformatics, nextflow, pipeline]
