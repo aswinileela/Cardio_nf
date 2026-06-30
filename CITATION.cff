@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 title: "Net_nf"
 authors:
-  - family-names: Leela
-    given-names: Aswini
+  - family-names: Loganathan
+    given-names: Aswini Leela
     orcid: "https://orcid.org/0000-0003-2311-8792"
 version: "1.0.0"
 date-released: "2026-06-29"
