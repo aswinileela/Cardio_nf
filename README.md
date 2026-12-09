@@ -131,10 +131,7 @@ The pipeline's gene panel comes from [CardiacGeneAtlas](https://github.com/aswin
 
 The gene list was assembled through a six-step automated pipeline:
 
-| Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 |
-|:------:|:------:|:------:|:------:|:------:|:------:|
-| **Download** | **Standardise** | **Search** | **Screen** | **Grade** | **Export** |
-| 11 public databases | Disease scope & HGNC gene names | PubMed + Europe PMC (PRISMA 2020) | Automated paper screening | Combine evidence, assign tiers | Gene lists, BED files, Excel, web viewer |
+![CardiacGeneAtlas Six-Step Pipeline](docs/cardiacgeneatlas_pipeline.svg)
 
 **Data sources** (11 public databases):
 ClinGen, PanelApp UK, PanelApp Australia, Gene2Phenotype, Orphanet, GeneReviews, HPO, ClinVar, HGNC, Ensembl, NCBI Gene.
