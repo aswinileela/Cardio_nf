@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "Net_nf"
+title: "Cardio_nf"
 authors:
   - family-names: Loganathan
     given-names: Aswini Leela
@@ -7,5 +7,5 @@ authors:
 version: "1.0.0"
 date-released: "2026-06-29"
 doi: 10.5281/zenodo.21024416
-repository-code: "https://github.com/aswinileela/Net_nf"
+repository-code: "https://github.com/aswinileela/Cardio_nf"
 license: MIT

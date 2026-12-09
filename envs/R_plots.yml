@@ -1,0 +1,63 @@
+name: R_plots
+channels:
+  - conda-forge
+  - bioconda
+  - r
+  - defaults
+dependencies:
+  # R base
+  - r-base=4.3
+  - r-essentials
+
+  # Core plotting
+  - r-ggplot2>=3.5
+  - r-dplyr>=1.1
+  - r-tidyr>=1.3
+  - r-readr>=2.1
+  - r-purrr>=1.0
+  - r-forcats>=1.0
+  - r-stringr>=1.5
+
+  # Multi-panel layout
+  - r-patchwork>=1.2
+  - r-cowplot>=1.1
+
+  # Statistical plots and ggplot extensions
+  - r-ggpubr>=0.6
+  - r-ggrepel>=0.9
+  - r-ggridges>=0.5
+  - r-ggbeeswarm>=0.7
+
+  # Colour palettes
+  - r-scales>=1.3
+  - r-viridis>=0.6
+  - r-rcolorbrewer>=1.1
+
+  # Excel output (publication supplementary tables)
+  - r-openxlsx>=4.2
+
+  # Heatmaps (gene coverage, variant burden)
+  - bioconductor-complexheatmap>=2.18
+  - bioconductor-circlize>=0.4
+
+  # Interactive tables (optional)
+  - r-gt>=0.10
+  - r-knitr>=1.45
+  - r-rmarkdown>=2.25
+
+  # Cairo PDF device (for high-quality vector output)
+  - r-cairo>=1.6
+
+  # JSON reading (for qc_summary.json)
+  - r-jsonlite>=1.8
+
+  # YAML reading (for pipeline config)
+  - r-yaml>=2.3
+
+  # Data manipulation extras
+  - r-data.table>=1.14
+
+  # Bioconductor base packages (needed for ComplexHeatmap)
+  - bioconductor-biocgenerics>=0.48
+  - bioconductor-iranges>=2.36
+  - bioconductor-s4vectors>=0.40

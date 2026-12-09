@@ -1,0 +1,213 @@
+# =============================================================================
+# cardio_nf — Cardiomyopathy & Cardiometabolic WGS Pipeline (CardiacGeneAtlas)
+# =============================================================================
+# Tri-platform WGS variant calling + annotation + reporting pipeline.
+# Supports: PacBio HiFi · Illumina NovaSeq · Oxford Nanopore — GRCh38.p14
+#
+# Gene panel: CardiacGeneAtlas (1,162 genes, 3 panels, 4 evidence tiers)
+# No AI/LLM components — pure deterministic pipeline.
+#
+# Run:
+#   bash run_pipeline.sh              # auto-detects platform from this file
+#   bash run_pipeline.sh --resume     # resume from Nextflow checkpoint
+#   bash run_pipeline.sh --check      # pre-flight validation only
+#   bash run_pipeline.sh --only-report
+# =============================================================================
+
+# ── Self-reference (used by report generator) ────────────────────────────────
+config_path:         "config.yml"
+pipeline_version:    "cardio_nf v1.0.0"
+
+# ── Project Information — EDIT THESE FOR YOUR STUDY ──────────────────────────
+project_id:          "CardioNF-001"
+project_title:       "Cardiomyopathy & Cardiometabolic WGS Analysis"
+institution:         "National Heart Institute (IJN) · Monash University Malaysia"
+department:          ""
+prepared_by:         "Dr. Aswini Leela"
+approved_by:         ""
+contact:             "aswinileela7@gmail.com"
+logo_left:           ""
+logo_right:          ""
+
+# cohort_is_reference_panel: set true ONLY for pipeline-validation runs
+cohort_is_reference_panel: false
+
+# ── Platform Selection ─────────────────────────────────────────────────────────
+# pacbio   → PacBio HiFi (CCS/SMRT): pbmm2 · GATK · bcftools · FreeBayes · DeepVariant
+# illumina → Illumina NovaSeq: BWA-MEM2 + BQSR · GATK · bcftools · FreeBayes · DeepVariant
+# ont      → Oxford Nanopore: minimap2 · Clair3 · GATK · bcftools · FreeBayes · DeepVariant
+platform:            "pacbio"
+
+# ── Input Data ────────────────────────────────────────────────────────────────
+cohort_name:         "MyCohort"
+cohort_description:  ""
+input_dir:           "data"
+input_format:        "auto"
+samplesheet:         ""
+bam_input_dir:       ""
+sample_sex:          "unknown"
+
+# ── Reference Genome (GRCh38.p14) ────────────────────────────────────────────
+ref:        "/home/aswini/Aswini/hg38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna"
+ref_fai:    "/home/aswini/Aswini/hg38/GCA_000001405.15_GRCh38_no_alt_analysis_set.fna.fai"
+ref_dict:   "/home/aswini/Aswini/hg38/GCA_000001405.15_GRCh38_no_alt_analysis_set.dict"
+ref_build:  "GRCh38.p14"
+ref_download_dir: "reference"
+
+# ── Reference Annotation Files ────────────────────────────────────────────────
+gtf:             null
+gff:             null
+basic_gtf:       null
+blacklist_bed:   null
+tandem_repeats_bed: null
+
+# ── GATK Resource Bundle (for BQSR/VQSR — Illumina) ─────────────────────────
+dbsnp:          "reference/GRCh38.p14/gatk_bundle/Homo_sapiens_assembly38.dbsnp138.vcf.gz"
+mills_indels:   "reference/GRCh38.p14/gatk_bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz"
+kg_snps:        "reference/GRCh38.p14/gatk_bundle/1000G_phase1.snps.high_confidence.hg38.vcf.gz"
+hapmap:         "reference/GRCh38.p14/gatk_bundle/hapmap_3.3.hg38.vcf.gz"
+
+# ── Annotation ────────────────────────────────────────────────────────────────
+snpeff_jar:    "/home/aswini/snpEff/snpEff.jar"
+snpeff_db:     "GRCh38.99"
+snpeff_config: "/home/aswini/snpEff/snpEff.config"
+
+# ── Clinical Annotation ──────────────────────────────────────────────────────
+# VEP (optional — requires ~50-100 GB Ensembl cache)
+run_vep:             false
+vep_cache_dir:       null
+vep_assembly:        "GRCh38"
+
+# ClinVar VCF annotation
+clinvar_vcf:         "/media/aswini/oracle/IJN/reference/clinvar/clinvar.vcf.gz"
+
+# gnomAD allele frequency (ancestry-specific AF, incl. Middle Eastern)
+gnomad_genome_vcf:   null
+gnomad_exome_vcf:    "/media/aswini/One_Touch/gnomad_v4.1_exomes/gnomad.exomes.v4.1.merged.vcf.gz"
+gnomad_maf_filter:   0.01
+
+# In-silico predictor databases (only for VEP)
+cadd_snvs_vcf:       null
+cadd_indels_vcf:     null
+spliceai_snv_vcf:    null
+spliceai_indel_vcf:  null
+dbnsfp_db:           null
+
+# ACMG/AMP 2015 pathogenicity classification
+acmg_maf_pathogenic: 0.0001
+acmg_maf_benign:     0.05
+
+# CNV analysis
+run_cnvkit:          false
+cnvkit_normal_dir:   null
+run_spectre:         false
+
+# =============================================================================
+# CardiacGeneAtlas Gene Panel Configuration
+# =============================================================================
+# Source: CardiacGeneAtlas pipeline_package (1,162 genes across 3 panels)
+#
+# gene_tier: controls which evidence tiers to include in reporting
+#   "1"   → Established only (114 genes) — highest confidence, ClinGen Definitive/Strong
+#   "1-2" → Established + Moderate (442 genes) — clinical use (RECOMMENDED)
+#   "1-3" → Established + Moderate + Candidate (1,133 genes) — includes research-grade
+#
+# panels: which disease panels to include (list)
+#   A → Cardiomyopathy (DCM, HCM, RCM, ACM, LVNC)
+#   B → Congenital & early-onset cardiomyopathy (paediatric, metabolic, mitochondrial)
+#   C → Congenital heart disease (structural defects, heterotaxy)
+#
+gene_tier:   "1-2"
+panels:      ["A", "B", "C"]
+
+# Master gene table (CardiacGeneAtlas — do not edit)
+cardio_genes:  "assets/cardiac_pipeline_gene_table.tsv"
+panel_flank:   500
+
+# Pre-built BED files from CardiacGeneAtlas (GRCh38, MANE Select transcripts)
+exon_bed:    "assets/bed/exons_MANE_or_canonical_GRCh38_pad20.bed"
+target_bed:  "assets/bed/targets_merged_pad20.bed"
+cnv_bed:     "assets/bed/cnv_regions_GRCh38.bed"
+gene_bed:    "assets/bed/genes_whole_span_GRCh38.bed"
+
+# ── Variant Callers ───────────────────────────────────────────────────────────
+run_gatk:        true
+run_bcftools:    true
+run_freebayes:   true
+run_deepvariant: true
+run_clair3:      true     # ONT only
+run_sniffles:    true     # PacBio + ONT
+run_pbsv:        true     # PacBio only
+run_manta:       true     # Illumina only
+run_pbwdl:       false    # PacBio optional HiFi-human-WGS-WDL
+
+# ── PacBio-specific Settings ────────────────────────────────────────────────
+pbmm2_preset:    "HIFI"
+sort_mem:        "4G"
+pacbio_adapter_trim:    false
+pacbio_min_read_length: 500
+sniffles_min_support: 3
+sniffles_min_size:    50
+pbwdl_dir:       "pbwdl"
+pbwdl_ref_map:   ""
+
+# ── Illumina-specific Settings ──────────────────────────────────────────────
+bwamem2_extra:            "-M"
+optical_dup_distance:     2500
+fastp_min_qual:   20
+fastp_min_length: 36
+fastp_extra:      ""
+run_bqsr:   true
+bqsr_dbsnp: "reference/GRCh38.p14/gatk_bundle/Homo_sapiens_assembly38.dbsnp138.vcf.gz"
+bqsr_mills: "reference/GRCh38.p14/gatk_bundle/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz"
+bqsr_1000g: "reference/GRCh38.p14/gatk_bundle/1000G_phase1.snps.high_confidence.hg38.vcf.gz"
+
+# ── ONT-specific Settings ──────────────────────────────────────────────────
+ont_adapter_trim: false
+ont_preset:      "map-ont"
+clair3_model:    "r941_prom_sup_g5014"
+clair3_gvcf:     true
+run_nanoplot:    false
+
+# ── GATK Settings ──────────────────────────────────────────────────────────
+gatk_java_opts:   "-Xmx16g -XX:+UseParallelGC -XX:ConcGCThreads=4"
+gatk_hc_extra:    "--pcr-indel-model NONE"
+gatk_hard_filter: true
+gatk_snp_qd:  2.0
+gatk_snp_mq:  40.0
+gatk_snp_fs:  60.0
+gatk_snp_mq_ranksum: -12.5
+gatk_snp_readpos_ranksum: -8.0
+gatk_indel_qd: 2.0
+gatk_indel_fs: 200.0
+gatk_indel_readpos_ranksum: -20.0
+
+# ── Quality Thresholds ──────────────────────────────────────────────────────
+min_coverage:           10
+min_mapping_quality:    20
+min_base_quality:       20
+min_allele_frequency:   0.15
+
+# ── Compute Resources ──────────────────────────────────────────────────────
+threads:   20
+memory_gb: 180
+tmp_dir:   "/tmp"
+
+# ── Population Genetics (ancestry PCA + polygenic risk scores) ──────────────
+pgs_dir:             "pgs_scores"
+
+# ── Output ──────────────────────────────────────────────────────────────────
+outdir:       "results"
+publish_mode: "copy"
+save_bam:     true
+
+# ── Report Settings ─────────────────────────────────────────────────────────
+# Pure deterministic reporting — no AI/LLM
+r_fig_dpi:     300
+r_fig_format:  "both"
+
+# ── HPC (if needed) ────────────────────────────────────────────────────────
+hpc_mode:      "local"
+slurm_account: ""
+slurm_queue:   "compute"
+slurm_time:    "72:00:00"

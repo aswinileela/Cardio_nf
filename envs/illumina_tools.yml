@@ -1,0 +1,34 @@
+name: illumina_tools
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  # Illumina short-read aligner (100-300 bp reads ONLY — never for PacBio HiFi)
+  # BWA-MEM2 is ~2x faster than BWA-MEM with identical output
+  - bwa-mem2>=2.2        # BWA-MEM2: fast Illumina short-read aligner
+
+  # Adapter trimming and QC (Illumina only)
+  - fastp>=0.23          # fastp: fast all-in-one FASTQ preprocessor
+  - trimmomatic>=0.39    # Trimmomatic: alternative adapter trimmer
+
+  # Duplicate marking (use GATK MarkDuplicatesSpark in gatk_env for Illumina)
+  - picard>=3.1          # Picard: MarkDuplicates, AddOrReplaceReadGroups
+
+  # BAM processing
+  - samtools>=1.18
+  - htslib>=1.18
+
+  # QC
+  - fastqc>=0.12
+  - multiqc>=1.18
+
+  # Coverage
+  - mosdepth>=0.3
+
+  # Library complexity (optional)
+  - preseq>=3.1
+
+  # Python for QC parsing scripts
+  - python>=3.10
+  - pysam>=0.22

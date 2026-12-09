@@ -1,0 +1,11 @@
+name: gatk_env
+channels:
+  - bioconda
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - gatk4>=4.4.0
+  - samtools>=1.17
+  - picard>=3.0
+  - r-base>=4.3

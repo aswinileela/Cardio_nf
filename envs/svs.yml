@@ -1,0 +1,24 @@
+name: sv_calling
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.11
+  - samtools>=1.18
+  - htslib>=1.18
+  - bcftools>=1.18
+
+  # PacBio SV callers
+  - sniffles>=2.4          # Sniffles2: long-read SV caller (PacBio + ONT)
+  - survivor>=1.0.7        # SURVIVOR: SV VCF merging across callers
+
+  # Illumina SV caller
+  - manta>=1.6             # Manta: paired-read SV caller for Illumina
+
+  # Python utilities
+  - pysam>=0.22
+  - pip
+  - pip:
+    - pandas>=2.0
+    - pyyaml>=6.0

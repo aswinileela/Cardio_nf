@@ -1,0 +1,49 @@
+{
+ "built": "2026-12-05T08:44:52.653496+00:00",
+ "reference": "GRCh38; Ensembl release 116 annotation; BED 0-based half-open, chr-prefixed (chrM)",
+ "padding_bp": 20,
+ "genes": 1162,
+ "gene_counts": {
+  "panelA_cardiomyopathy_tier1": 43,
+  "panelA_cardiomyopathy_tier1-2": 135,
+  "panelA_cardiomyopathy_tier1-3": 339,
+  "panelB_congenital_early_onset_cardiomyopathy_tier1": 41,
+  "panelB_congenital_early_onset_cardiomyopathy_tier1-2": 218,
+  "panelB_congenital_early_onset_cardiomyopathy_tier1-3": 420,
+  "panelC_congenital_heart_disease_tier1": 44,
+  "panelC_congenital_heart_disease_tier1-2": 246,
+  "panelC_congenital_heart_disease_tier1-3": 810,
+  "all_cardiac_tier1": 114,
+  "all_cardiac_tier1-2": 442,
+  "all_cardiac_tier1-3": 1133
+ },
+ "exon_intervals": 18368,
+ "merged_targets": 18341,
+ "transcript_basis": {
+  "MANE_Select": 1132,
+  "Ensembl_canonical": 30
+ },
+ "status": "PROVISIONAL (not human-verified). Gene-disease validity only; does not classify variants.",
+ "sha256": {
+  "README_PIPELINE.md": "30398fee789526e187bfa61860c0d09fc2d469da0ef9bea2c0620806d5127138",
+  "bed/cnv_regions_GRCh38.bed": "c0e70e60e69fa05efefc1e67dda4108f557fb4ac87fd7dd5946e8028b0a02a42",
+  "bed/exons_MANE_or_canonical_GRCh38_exact.bed": "2cdc930d95dc87e9bddb7eaf060cd8eaaf5d0ad2fe15e89f1be89216c28e7581",
+  "bed/exons_MANE_or_canonical_GRCh38_pad20.bed": "a5fad28f4eff78375e00c9a935847b9f3e9b555430c964bc31ba2f1f3bdffab1",
+  "bed/genes_whole_span_GRCh38.bed": "3eb4196df2787063017369b13e25676fd6d172cae1e19a555967c37e1abd55de",
+  "bed/targets_merged_pad20.bed": "3f8fff28490b4f20ba264d1e79c95873402d91978fc5ce89e8e0d410833359e7",
+  "cardiac_pipeline_gene_table.tsv": "9acd6c9c0d7718f4d31c578c52697854dbebd8764341bfad31881b22d5d54f7c",
+  "genes/all_cardiac_tier1-2.txt": "a18c2c7efdc201cea28310d2f13053092b466facd0b27ecf584c44b6bb96ad61",
+  "genes/all_cardiac_tier1-3.txt": "42ca6ccb65ee093bd63183b1b4bd25926204c43625a8786fac51d307fb14b7e0",
+  "genes/all_cardiac_tier1.txt": "e404e25c1bf7cb66e902be210b57814ed3037b9dd50d62b7476e7859758f677f",
+  "genes/mitochondrial_genome_genes.txt": "749197ce41a7fd691417c6d6b880e9a839448590de714f316b070ad891d7d865",
+  "genes/panelA_cardiomyopathy_tier1-2.txt": "a42138f8b74c431525a6f5fab9e762a4719b84e1cdbb9a0c47f9175f7231509d",
+  "genes/panelA_cardiomyopathy_tier1-3.txt": "16b077962b55c24c0630b231a0b6c7ea6fd418940ee3dc28fb96359e0828f18a",
+  "genes/panelA_cardiomyopathy_tier1.txt": "0b206cac1e4d46021dd7099beb9c1b415dcf5470bf958917b296afcd62d84b5f",
+  "genes/panelB_congenital_early_onset_cardiomyopathy_tier1-2.txt": "d18caf8a793462c7bcec9bd78bbd12a003ab29e40a6822ee4dab611173e5d5ad",
+  "genes/panelB_congenital_early_onset_cardiomyopathy_tier1-3.txt": "52c945a238a3a16b43623916953788dc9242585e7ff484a882123ab1bb68b209",
+  "genes/panelB_congenital_early_onset_cardiomyopathy_tier1.txt": "a749423679fcde1c598cb8b556ea3ee5319269de0c7c6ec50aa94782713a7ac6",
+  "genes/panelC_congenital_heart_disease_tier1-2.txt": "fe9080735eb1fa3561176638d2090dbafd302647494ec9b4afa7e71e0f290c6e",
+  "genes/panelC_congenital_heart_disease_tier1-3.txt": "87b3791d9e235190721db254c6f222baf821c6b2ac25fa35d3c56c894bf15691",
+  "genes/panelC_congenital_heart_disease_tier1.txt": "9ccf9fbba76f65eaa15acb8dfb905740c4fd48a9f39fa6f96a3cd2d8874ebe72"
+ }
+}

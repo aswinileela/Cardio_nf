@@ -1,0 +1,23 @@
+name: wdl_env
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.11
+
+  # miniwdl: lightweight WDL runner (preferred for local workstation)
+  # Used to run PacBio HiFi-human-WGS-WDL pipeline locally
+  - pip
+  - pip:
+    - miniwdl>=1.12        # miniwdl: WDL workflow runner
+    - miniwdl-ext-slurm    # SLURM backend for miniwdl (HPC option)
+    - pyyaml>=6.0
+    - requests>=2.31
+
+  # Docker CLI (required by miniwdl for containerised tasks)
+  # Note: Docker daemon itself must be installed system-wide (not via conda)
+  # Install with: sudo apt-get install docker.io
+
+  # Java for WDL tools (Cromwell alternative if needed)
+  - openjdk>=11

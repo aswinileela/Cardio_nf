@@ -1,8 +1,0 @@
-name: nextflow_env
-channels:
-  - conda-forge
-  - bioconda
-  - defaults
-dependencies:
-  - nextflow>=23.10
-  - conda      # required for -profile conda to auto-install tool environments

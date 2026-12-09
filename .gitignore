@@ -1,0 +1,18 @@
+# Data and results (user-specific)
+data/
+results/
+work/
+.nextflow/
+.nextflow.log*
+
+# Large scoring files (download separately)
+pgs_scores/
+
+# Conda/tool directories
+tools/
+
+# OS files
+.DS_Store
+*.swp
+*.swo
+*~

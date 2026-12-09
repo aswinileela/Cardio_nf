@@ -1,0 +1,28 @@
+name: pbtools
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  # PacBio HiFi alignment (BAM-native, HIFI preset — best for CCS/SMRT reads)
+  - pbmm2>=1.13          # pbmm2: PacBio-specific minimap2 wrapper with BAM support
+
+  # PacBio structural variant caller
+  - pbsv>=2.9            # pbsv: PacBio SV caller (discover → call workflow)
+
+  # PacBio read QC
+  - nanostat>=1.6        # NanoStat: read length/quality statistics for long reads
+  - nanoplot>=1.42       # NanoPlot: visual QC for long-read sequencing
+
+  # BAM processing
+  - samtools>=1.18       # SAMtools: BAM sorting, indexing, flagstat
+  - htslib>=1.18         # HTSlib: underlying library for BAM/VCF manipulation
+
+  # PBCCS (CCS consensus — if starting from raw subreads)
+  - pbccs>=6.4           # Generate CCS reads from PacBio subreads (optional)
+
+  # FastQC for per-sample QC
+  - fastqc>=0.12
+
+  # MultiQC for aggregated QC report
+  - multiqc>=1.18
