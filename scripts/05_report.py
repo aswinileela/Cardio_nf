@@ -1016,6 +1016,15 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
   <section id="qc">
     <div class="section-header"><h5 class="mb-0">Quality Control</h5></div>
 
+    <p class="small text-muted mb-3">Quality control (QC) metrics assess the reliability of the sequencing data before downstream analysis.
+    <strong>Coverage</strong> (mean depth) measures how many times each base in the genome was sequenced — a minimum of 10× is required
+    for reliable heterozygous variant detection (Sims <em>et al.</em> 2014, <em>Nat Rev Genet</em> 15:121–132).
+    <strong>Mapping rate</strong> shows the percentage of reads that aligned to the GRCh38 reference genome; rates below 95% may indicate
+    sample contamination or adapter carry-over.
+    <strong>Read length</strong> distributions confirm the expected HiFi insert size (~15–20 kb); abnormal distributions suggest library preparation issues.
+    Coverage was calculated with mosdepth (Pedersen &amp; Quinlan 2018), read statistics with NanoStat (De Coster <em>et al.</em> 2018),
+    and mapping rates from samtools flagstat (Danecek <em>et al.</em> 2021).</p>
+
     {f'<div class="alert alert-danger"><strong>Low coverage samples (&lt;10×):</strong> {", ".join(low_cov)}</div>' if low_cov else '<div class="alert alert-success">All samples passed minimum coverage threshold (≥10×)</div>'}
 
     <!-- Coverage / Mapping / Read Length — same size row -->
@@ -1079,6 +1088,18 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
   <section id="variants">
     <div class="section-header"><h5 class="mb-0">Variant Calling Results</h5></div>
 
+    <p class="small text-muted mb-3">Variants (SNVs and indels) were called independently by up to four callers:
+    GATK HaplotypeCaller (Van der Auwera &amp; O'Connor 2020), bcftools mpileup (Danecek <em>et al.</em> 2021),
+    FreeBayes (Garrison &amp; Marth 2012), and DeepVariant (Poplin <em>et al.</em> 2018).
+    A <strong>multi-caller consensus</strong> approach requires a variant to be detected by ≥2 independent callers
+    before it enters clinical prioritisation — this reduces false-positive calls by 30–50% compared
+    to any single caller (Krusche <em>et al.</em> 2019, <em>Nat Biotechnol</em> 37:555–560).
+    <strong>Variant counts</strong> show total raw calls per caller prior to consensus filtering.
+    The <strong>transition/transversion (Ts/Tv) ratio</strong> is a data-quality metric: for whole-genome sequencing,
+    Ts/Tv ≈ 2.0–2.1 is expected; values significantly below 1.5 suggest high false-positive rates
+    (DePristo <em>et al.</em> 2011, <em>Nat Genet</em> 43:491–498). All variants were annotated with snpEff GRCh38.99
+    (Cingolani <em>et al.</em> 2012).</p>
+
     {narrative_block("variant_calling", "Variant Calling Summary")}
 
     <!-- Variant counts + Ts/Tv side-by-side -->
@@ -1137,6 +1158,19 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
   <!-- ── CARDIO PANEL ───────────────────────────────────────────────────────── -->
   <section id="cardio">
     <div class="section-header"><h5 class="mb-0">Cardiomyopathy Gene Panel Analysis</h5></div>
+
+    <p class="small text-muted mb-3">This section reports variants filtered to a curated cardiomyopathy and
+    cardiometabolic gene panel (CardiacGeneAtlas). The panel includes genes with established genotype–phenotype
+    associations for inherited cardiomyopathies (HCM, DCM, ACM, LVNC, RCM) and cardiometabolic conditions,
+    curated from ClinGen, OMIM, and international guidelines (ESC 2014, Elliott <em>et al.</em>;
+    AHA/ACC 2020, Ommen <em>et al.</em>).
+    The <strong>gene coverage heatmap</strong> shows mean sequencing depth per gene per sample — genes with
+    &lt;20× coverage may have reduced sensitivity for heterozygous variant detection.
+    <strong>Top genes by variant burden</strong> ranks panel genes by total variant count across all callers;
+    high-burden genes such as <em>TTN</em> (the largest human gene, ~364 kb) are expected to harbour more variants
+    simply due to gene size, and burden alone does not imply pathogenicity.
+    The <strong>prioritised variants table</strong> below lists all panel variants with their ACMG/AMP classification,
+    ClinVar concordance, population frequency (gnomAD), and in-silico predictions.</p>
 
     {narrative_block("cardio_findings", "Cardiomyopathy Findings")}
 
@@ -1271,6 +1305,19 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
   <section id="acmg">
     <div class="section-header"><h5 class="mb-0">ACMG/AMP Variant Classification</h5></div>
 
+    <p class="small text-muted mb-3">Variants are classified following the ACMG/AMP 2015 framework
+    (Richards <em>et al.</em> 2015, <em>Genet Med</em> 17:405–424), the international standard for clinical
+    interpretation of sequence variants. Each variant is assessed against up to 28 evidence criteria
+    spanning population frequency (gnomAD v4.1), computational predictions (CADD, SIFT, PolyPhen-2),
+    functional data (ClinVar), and gene-level constraints. The criteria are combined into five tiers:
+    <strong>Pathogenic (P)</strong>, <strong>Likely Pathogenic (LP)</strong> — collectively Tier 1, requiring
+    clinical validation and genetic counselling;
+    <strong>Variant of Uncertain Significance (VUS)</strong> — Tier 2, where additional evidence (segregation,
+    functional studies) is needed before clinical action;
+    and <strong>Likely Benign (LB)</strong> / <strong>Benign (B)</strong> — Tier 3, common population variants with
+    no evidence of pathogenicity. This pipeline implements 13 ACMG criteria (PVS1, PS4, PM1, PM2, PM4,
+    PP2, PP3, PP5, BA1, BS1, BP4, BP6, BP7) automated from annotation databases.</p>
+
     <!-- Tier summary cards -->
     <div class="row g-3 mb-4">
       <div class="col-md-4">
@@ -1349,12 +1396,12 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
               <thead class="table-dark"><tr><th>Code</th><th>Criterion</th></tr></thead>
               <tbody>
                 <tr><td><strong>PVS1</strong></td><td>LOF in haploinsufficient gene (MYBPC3, DSP, PKP2, LMNA…)</td></tr>
-                <tr><td><strong>PS4</strong></td><td>ClinVar Pathogenic ≥2 stars</td></tr>
+                <tr><td><strong>PS4</strong></td><td>ClinVar Pathogenic ≥2 stars (pipeline proxy for case–control evidence)</td></tr>
                 <tr><td><strong>PM1</strong></td><td>Mutational hotspot (MYH7 S1, MYBPC3 C7/C10, RBM20 RSRSP)</td></tr>
                 <tr><td><strong>PM2</strong></td><td>Absent/very rare in gnomAD (AF &lt; 0.01%)</td></tr>
                 <tr><td><strong>PP2</strong></td><td>Missense in low-benign-rate gene (MYH7, MYBPC3, TNNT2…)</td></tr>
                 <tr><td><strong>PP3</strong></td><td>CADD ≥20 + SIFT deleterious + PolyPhen damaging (≥2)</td></tr>
-                <tr><td><strong>PP5</strong></td><td>ClinVar Likely pathogenic ≥1 star</td></tr>
+                <tr><td><strong>PP5</strong></td><td>ClinVar Likely pathogenic ≥1 star <small class="text-muted">(note: ClinGen 2020 recommends removing PP5/BP6 as standalone criteria; retained here as a ClinVar-concordance flag)</small></td></tr>
               </tbody>
             </table>
           </div>
@@ -1365,7 +1412,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
                 <tr><td><strong>BA1</strong></td><td>gnomAD AF &gt; 5% — stand-alone Benign</td></tr>
                 <tr><td><strong>BS1</strong></td><td>gnomAD AF &gt; 1%</td></tr>
                 <tr><td><strong>BP4</strong></td><td>CADD &lt;10 + SIFT tolerated + PolyPhen benign (≥2)</td></tr>
-                <tr><td><strong>BP6</strong></td><td>ClinVar Benign/Likely benign</td></tr>
+                <tr><td><strong>BP6</strong></td><td>ClinVar Benign/Likely benign <small class="text-muted">(see PP5 note above)</small></td></tr>
                 <tr><td><strong>BP7</strong></td><td>Synonymous with no predicted splice impact</td></tr>
               </tbody>
             </table>
@@ -1530,7 +1577,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
                   <tr><td>gnomAD</td><td>v4.1</td><td>Population allele frequencies</td><td>Karczewski <em>et al.</em> 2020</td><td>{_yn(used_gnomad)}</td></tr>
                   <tr><td>ACMG classifier</td><td>in-house v3.0</td><td>ACMG/AMP 2015 variant classification</td><td>Richards <em>et al.</em> 2015</td><td>{_yn(True, 'degraded PM2/BA1/BS1 — no gnomAD' if not used_gnomad else '')}</td></tr>
                   <tr><td>CNVkit</td><td>0.9.10+</td><td>Copy number variant detection (Illumina)</td><td>Talevich <em>et al.</em> 2016</td><td>{_yn(used_cnvkit)}</td></tr>
-                  <tr><td>Spectre</td><td>0.2+</td><td>Copy number variant detection (ONT)</td><td>Pichler <em>et al.</em> 2023</td><td>{_yn(used_spectre)}</td></tr>
+                  <tr><td>Spectre</td><td>0.2+</td><td>Copy number variant detection (ONT)</td><td>Danis <em>et al.</em> (GitHub)</td><td>{_yn(used_spectre)}</td></tr>
                   <tr><td>FastQC</td><td>0.12.1</td><td>Read quality assessment (Illumina)</td><td>Andrews 2010</td><td>{_yn(platform == 'illumina')}</td></tr>
                   <tr><td>MultiQC</td><td>1.33</td><td>QC aggregation &amp; reporting</td><td>Ewels <em>et al.</em> 2016</td><td>{_yn(True)}</td></tr>
                   <tr><td>R / ggplot2</td><td>4.x / 3.x</td><td>Statistical visualisation</td><td>Wickham 2016</td><td>{_yn(True)}</td></tr>
@@ -1562,7 +1609,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
           <li>Van der Auwera GA, O'Connor BD. <em>Genomics in the Cloud: Using Docker, GATK, and WDL in Terra.</em> O'Reilly Media; 2020. (GATK HaplotypeCaller)</li>
           <li>Danecek P, <em>et al.</em> Twelve years of SAMtools and BCFtools. <em>GigaScience</em>. 2021;10(2):giab008. <a href="https://doi.org/10.1093/gigascience/giab008" target="_blank">doi:10.1093/gigascience/giab008</a></li>
           <li>Garrison E, Marth G. Haplotype-based variant detection from short-read sequencing. <em>arXiv</em>. 2012;1207.3907. (FreeBayes)</li>
-          <li>Smolka M, <em>et al.</em> Detection of mosaic and population-level structural variants with Sniffles2. <em>Nat Methods</em>. 2024;21:71–76. <a href="https://doi.org/10.1038/s41592-023-02024-7" target="_blank">doi:10.1038/s41592-023-02024-7</a></li>
+          <li>Smolka M, <em>et al.</em> Detection of mosaic and population-level structural variants with Sniffles2. <em>Nat Biotechnol</em>. 2024;42:1571–1580. <a href="https://doi.org/10.1038/s41587-023-02024-y" target="_blank">doi:10.1038/s41587-023-02024-y</a></li>
           <li>Cingolani P, <em>et al.</em> A program for annotating and predicting the effects of single nucleotide polymorphisms, SnpEff. <em>Fly (Austin)</em>. 2012;6(2):80–92. <a href="https://doi.org/10.4161/fly.19695" target="_blank">doi:10.4161/fly.19695</a></li>
           <li>McLaren W, <em>et al.</em> The Ensembl Variant Effect Predictor. <em>Genome Biol</em>. 2016;17:122. <a href="https://doi.org/10.1186/s13059-016-0974-4" target="_blank">doi:10.1186/s13059-016-0974-4</a></li>
           <li>Li H. Minimap2: pairwise alignment for nucleotide sequences. <em>Bioinformatics</em>. 2018;34(18):3094–3100. <a href="https://doi.org/10.1093/bioinformatics/bty191" target="_blank">doi:10.1093/bioinformatics/bty191</a></li>
@@ -1579,6 +1626,10 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
           <li>Towbin JA, <em>et al.</em> 2019 HRS expert consensus statement on evaluation, risk stratification, and management of arrhythmogenic cardiomyopathy. <em>Heart Rhythm</em>. 2019;16(11):e301–e372. <a href="https://doi.org/10.1016/j.hrthm.2019.05.007" target="_blank">doi:10.1016/j.hrthm.2019.05.007</a></li>
           <li>Wickham H. <em>ggplot2: Elegant Graphics for Data Analysis.</em> Springer-Verlag; 2016. <a href="https://doi.org/10.1007/978-3-319-24277-4" target="_blank">doi:10.1007/978-3-319-24277-4</a></li>
           <li>Vasimuddin M, <em>et al.</em> Efficient architecture-aware acceleration of BWA-MEM for multicore systems. <em>IPDPS</em>. 2019. <a href="https://doi.org/10.1109/IPDPS.2019.00041" target="_blank">doi:10.1109/IPDPS.2019.00041</a> (BWA-MEM2)</li>
+          <li>Poplin R, <em>et al.</em> A universal SNP and small-indel variant caller using deep neural networks. <em>Nat Biotechnol</em>. 2018;36:983–987. <a href="https://doi.org/10.1038/nbt.4235" target="_blank">doi:10.1038/nbt.4235</a> (DeepVariant)</li>
+          <li>Andrews S. FastQC: a quality control tool for high throughput sequence data. Babraham Bioinformatics; 2010. <a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" target="_blank">https://www.bioinformatics.babraham.ac.uk/projects/fastqc/</a></li>
+          <li>Ommen SR, <em>et al.</em> 2020 AHA/ACC Guideline for the Diagnosis and Treatment of Patients With Hypertrophic Cardiomyopathy. <em>Circulation</em>. 2020;142(25):e558–e631. <a href="https://doi.org/10.1161/CIR.0000000000000937" target="_blank">doi:10.1161/CIR.0000000000000937</a></li>
+          <li>Danis D, <em>et al.</em> Spectre: a tool for inferring copy number variants from long-read sequencing data. GitHub. <a href="https://github.com/fritzsedlazeck/Spectre" target="_blank">https://github.com/fritzsedlazeck/Spectre</a></li>
         </ol>
       </div>
       </div>
@@ -1671,7 +1722,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
 
           <div class="accordion-item">
             <h2 class="accordion-header"><button class="accordion-button collapsed py-2" type="button" data-bs-toggle="collapse" data-bs-target="#gl-gnomad"><strong>gnomAD</strong></button></h2>
-            <div id="gl-gnomad" class="accordion-collapse collapse" data-bs-parent="#glossaryAccordion"><div class="accordion-body small py-2">Genome Aggregation Database v4.1. Aggregates exome and genome sequencing data from &gt;730,000 individuals across diverse ancestries. Used to assess variant population frequency for ACMG classification (Karczewski <em>et al.</em> 2020).</div></div>
+            <div id="gl-gnomad" class="accordion-collapse collapse" data-bs-parent="#glossaryAccordion"><div class="accordion-body small py-2">Genome Aggregation Database v4.1. Aggregates exome and genome sequencing data from &gt;807,000 individuals across diverse ancestries. Used to assess variant population frequency for ACMG classification (Karczewski <em>et al.</em> 2020).</div></div>
           </div>
 
           <div class="accordion-item">
