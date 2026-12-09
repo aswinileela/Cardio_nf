@@ -369,30 +369,24 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
             body_rows.append(f"<tr><td><strong>{s}</strong></td>{''.join(cells)}</tr>")
         return f"""
         <div class="card mb-4">
-          <div class="card-header bg-light fw-bold">Polygenic Risk Scores (PRS) — Per-Sample Cardiometabolic PGS Catalog Results</div>
+          <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+            <span>Polygenic Risk Scores (PRS)</span>
+            <span class="badge bg-secondary">{len(pt["traits"])} PGS Catalog scores &times; {len(pt["samples"])} samples</span>
+          </div>
           <div class="card-body">
-            <div class="text-center">{fig_img("10_prs_summary", "PRS z-score heatmap")}</div>
-            <div class="mt-2 mb-3 p-2 bg-light border rounded small text-muted">
-              <strong>Figure.</strong> Per-sample polygenic risk score for each of the {len(pt["traits"])} PGS
-              Catalog scores below, shown as an in-cohort z-score (blue = below this cohort's mean, red = above;
-              white &asymp; mean). Color and the table's z-values encode the identical number — the heatmap gives
-              the pattern at a glance, the table gives exact figures.
-            </div>
-            <div class="table-responsive">
-              <table class="table table-sm table-bordered small mb-2">
-                <thead class="table-dark"><tr><th>Sample</th>{head}</tr></thead>
+            <p class="small text-muted mb-2">Polygenic risk scores aggregate the effects of many common
+            variants into a single per-sample score for each cardiometabolic trait. Scores are raw plink2
+            <code>SCORE1_SUM</code> values (weighted allele dosage sums); z-scores are computed against
+            this cohort's own mean/SD and reflect relative ranking <em>within this run only</em> — they are
+            <strong>not</strong> population-calibrated percentiles or clinical risk categories.
+            <span class="text-danger">z &ge; +1.5</span> = above cohort mean,
+            <span class="text-primary">z &le; &minus;1.5</span> = below.</p>
+            <div class="text-center"><img src="{b64img(fd / '10_prs_summary.png')}" alt="PRS z-score heatmap" class="img-fluid" style="max-width:55%;height:auto"></div>
+            <div class="table-responsive mt-2" style="max-height:350px;overflow-y:auto">
+              <table class="table table-sm table-bordered small mb-0" style="font-size:0.8em">
+                <thead class="table-dark" style="position:sticky;top:0;z-index:1"><tr><th>Sample</th>{head}</tr></thead>
                 <tbody>{''.join(body_rows)}</tbody>
               </table>
-            </div>
-            <div class="alert alert-warning py-2 small mb-0">
-              <strong>Interpretation caveat:</strong> values are raw plink2 <code>SCORE1_SUM</code> (weighted allele
-              dosage sum) plus a <strong>z-score computed against this run's own {len(pt["samples"])}-sample cohort
-              mean/SD</strong> — <em>not</em> a population-calibrated percentile or clinical risk category. Allele
-              frequencies used for scoring were also derived in-cohort (required below the ~50-sample threshold
-              plink2 needs to impute frequencies), not from an external reference panel. A score's absolute value
-              and z can only be compared within this specific run, not against population-level PRS distributions
-              or thresholds published for these scores. Row highlighting (red = high, blue = low) marks the top/
-              bottom of THIS cohort's spread (|z|&ge;1.5), not a clinical risk tier.
             </div>
           </div>
         </div>"""
@@ -1064,6 +1058,12 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
     <div class="card mb-4">
       <div class="card-header bg-light fw-bold">Per-Sample QC Summary</div>
       <div class="card-body p-0">
+        <p class="small text-muted px-3 pt-2 mb-1"><strong>Total Reads:</strong> raw read count from the sequencer.
+        <strong>Read N50:</strong> the read length such that half of all sequenced bases are in reads ≥N50 — for PacBio HiFi, expect 10–25 kb
+        (Wenger <em>et al.</em> 2019, <em>Nat Biotechnol</em> 37:1155–1162).
+        <strong>Mean Coverage:</strong> average sequencing depth across the genome; ≥30× is recommended for clinical WGS,
+        ≥10× is the minimum for reliable heterozygous variant detection.
+        <strong>Mapping Rate:</strong> percentage of reads aligned to GRCh38; expect &gt;99% for HiFi data.</p>
         <div class="table-responsive">
           <table class="table table-hover table-sm mb-0">
             <thead class="table-dark">
@@ -1234,12 +1234,12 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
 
     <!-- R-generated publication figures (only shown when PNGs exist) -->
     {'<div class="row g-3 mb-4"><div class="col-12"><h6 class="fw-bold text-muted mb-2">Cardiomyopathy Research Figures</h6></div>'
-     + (_has_cardio_fig("00_cardio_panel_overview") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 1. Gene Panel Overview</div><div class="card-body text-center p-2">' + cardio_fig("00_cardio_panel_overview", "Cardio panel overview") + '</div></div></div>' or '')
-     + (_has_cardio_fig("01_gene_burden_lollipop") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 2. Gene Variant Burden</div><div class="card-body text-center p-2">' + cardio_fig("01_gene_burden_lollipop", "Gene variant burden lollipop") + '</div></div></div>' or '')
-     + (_has_cardio_fig("02_cardiomyopathy_type_breakdown") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 3. Cardiomyopathy Type Breakdown</div><div class="card-body text-center p-2">' + cardio_fig("02_cardiomyopathy_type_breakdown", "Cardiomyopathy type breakdown") + '</div></div></div>' or '')
-     + (_has_cardio_fig("03_variant_impact_distribution") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 4. Variant Impact Distribution</div><div class="card-body text-center p-2">' + cardio_fig("03_variant_impact_distribution", "Variant impact distribution") + '</div></div></div>' or '')
+     + (_has_cardio_fig("00_cardio_panel_overview") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 1. Gene Panel Overview</div><div class="card-body text-center p-2">' + cardio_fig("00_cardio_panel_overview", "Cardio panel overview") + '<div class="text-muted small mt-1">Distribution of panel genes by disease subtype and ClinGen clinical validity tier. Tier 1 (definitive/strong) genes have the most robust genotype–phenotype evidence (Rehm <em>et al.</em> 2015).</div></div></div></div>' or '')
+     + (_has_cardio_fig("01_gene_burden_lollipop") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 2. Gene Variant Burden</div><div class="card-body text-center p-2">' + cardio_fig("01_gene_burden_lollipop", "Gene variant burden lollipop") + '<div class="text-muted small mt-1">Total variant count per gene across all samples. TTN (364 kb) expectedly dominates due to gene size; high burden alone does not imply pathogenicity (Roberts <em>et al.</em> 2015, <em>Sci Transl Med</em> 7:270ra6).</div></div></div></div>' or '')
+     + (_has_cardio_fig("02_cardiomyopathy_type_breakdown") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 3. Cardiomyopathy Type Breakdown</div><div class="card-body text-center p-2">' + cardio_fig("02_cardiomyopathy_type_breakdown", "Cardiomyopathy type breakdown") + '<div class="text-muted small mt-1">Proportion of panel variants mapping to each cardiomyopathy subtype (HCM, DCM, ACM, LVNC, RCM). A single gene may contribute to multiple subtypes (e.g., MYH7 → HCM and DCM).</div></div></div></div>' or '')
+     + (_has_cardio_fig("03_variant_impact_distribution") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 4. Variant Impact Distribution</div><div class="card-body text-center p-2">' + cardio_fig("03_variant_impact_distribution", "Variant impact distribution") + '<div class="text-muted small mt-1">Distribution of variant functional impact (HIGH = frameshift/stop-gain/splice; MODERATE = missense; LOW = synonymous; MODIFIER = intronic/UTR) as classified by snpEff (Cingolani <em>et al.</em> 2012).</div></div></div></div>' or '')
      + '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 5. Known Pathogenic Variants</div><div class="card-body text-center p-2">'
-     + (cardio_fig("05_known_pathogenic_variants", "Known pathogenic variants") if (n_clinvar_path > 0 and _has_cardio_fig("05_known_pathogenic_variants")) else '<div class="alert alert-success py-3 mb-0 small text-start"><strong>No ClinVar-confirmed pathogenic / likely-pathogenic variants</strong> were detected in the gene panel for this cohort.</div>')
+     + (cardio_fig("05_known_pathogenic_variants", "Known pathogenic variants") + '<div class="text-muted small mt-1">Variants with ClinVar Pathogenic/Likely Pathogenic classification (≥1 star). ClinVar review status (stars) reflects the level of independent submitter agreement (Landrum <em>et al.</em> 2018).</div>' if (n_clinvar_path > 0 and _has_cardio_fig("05_known_pathogenic_variants")) else '<div class="alert alert-success py-3 mb-0 small text-start"><strong>No ClinVar-confirmed pathogenic / likely-pathogenic variants</strong> were detected in the gene panel for this cohort. This is a reassuring finding but does not exclude novel or uncharacterised pathogenic variants not yet in ClinVar.</div>')
      + '</div></div></div></div>' if any(_has_cardio_fig(n) for n in ["00_cardio_panel_overview", "01_gene_burden_lollipop", "02_cardiomyopathy_type_breakdown", "03_variant_impact_distribution", "05_known_pathogenic_variants"]) else ''}
 
     <!-- Downloadable supplementary tables -->
@@ -1384,12 +1384,18 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
     </div>
 
     <!-- ── Population genetics — only shown when PCA/PRS/multi-ethnic data exists ── -->
-    {'<div class="section-header"><h5 class="mb-0">Population Genetics &amp; Multi-Ethnic Interpretation</h5></div><div class="row g-3 mb-4">' + ('<div class="col-md-7"><div class="card h-100"><div class="card-header bg-light small fw-bold">Ancestry PCA — Population Structure</div><div class="card-body text-center p-2">' + fig_img("10_ancestry_pca", "Ancestry PCA (PC1 vs PC2)") + '<div class="mt-2 p-2 bg-light border rounded small text-start text-muted">PCA of LD-pruned common variants across the cohort (plink2). Clustering reflects genetic ancestry structure.</div></div></div></div>' if b64img(fd / "10_ancestry_pca.png") else '') + ('<div class="col-md-5"><div class="card h-100"><div class="card-header bg-light small fw-bold">Multi-Ethnic Allele Frequencies</div><div class="card-body text-center p-2">' + fig_img("11_multiethnic_af", "Multi-ethnic gnomAD AF coverage") + '<div class="mt-2 p-2 bg-light border rounded small text-start text-muted">Panel variants with gnomAD v4.1 AF per ancestry population.</div></div></div></div>' if b64img(fd / "11_multiethnic_af.png") else '') + '</div>' + _render_prs_section(prs_table) if (b64img(fd / "10_ancestry_pca.png") or b64img(fd / "11_multiethnic_af.png") or prs_table) else ''}
+    {'<div class="section-header"><h5 class="mb-0">Population Genetics &amp; Multi-Ethnic Interpretation</h5></div><p class="small text-muted mb-3">Population structure analysis is essential for accurate variant interpretation in diverse cohorts. <strong>Principal Component Analysis (PCA)</strong> of LD-pruned common variants reveals genetic ancestry clusters — samples that cluster together share more recent common ancestry (Price <em>et al.</em> 2006, <em>Nat Genet</em> 38:904–909). Unexpected clustering may indicate sample mix-ups or cryptic relatedness. <strong>Multi-ethnic allele frequencies</strong> from gnomAD v4.1 (Karczewski <em>et al.</em> 2020) show how variant frequencies differ across ancestry groups (African, East Asian, South Asian, European, Latino/Admixed American) — a variant rare in one population may be common in another, directly affecting ACMG criteria PM2 (absent in population) and BA1/BS1 (common in population). Ancestry-matched frequency filtering is critical to avoid misclassifying benign population-specific variants as pathogenic (Manrai <em>et al.</em> 2016, <em>N Engl J Med</em> 375:655–665).</p><div class="row g-3 mb-4">' + ('<div class="col-md-7"><div class="card h-100"><div class="card-header bg-light small fw-bold">Ancestry PCA — Population Structure</div><div class="card-body text-center p-2">' + fig_img("10_ancestry_pca", "Ancestry PCA (PC1 vs PC2)") + '<div class="mt-2 p-2 bg-light border rounded small text-start text-muted">PCA of LD-pruned common variants across the cohort (plink2). Clustering reflects genetic ancestry structure.</div></div></div></div>' if b64img(fd / "10_ancestry_pca.png") else '') + ('<div class="col-md-5"><div class="card h-100"><div class="card-header bg-light small fw-bold">Multi-Ethnic Allele Frequencies</div><div class="card-body text-center p-2">' + fig_img("11_multiethnic_af", "Multi-ethnic gnomAD AF coverage") + '<div class="mt-2 p-2 bg-light border rounded small text-start text-muted">Panel variants with gnomAD v4.1 AF per ancestry population.</div></div></div></div>' if b64img(fd / "11_multiethnic_af.png") else '') + '</div>' + _render_prs_section(prs_table) if (b64img(fd / "10_ancestry_pca.png") or b64img(fd / "11_multiethnic_af.png") or prs_table) else ''}
 
     <!-- ACMG criteria explanation -->
     <div class="card mb-4">
       <div class="card-header bg-light fw-bold">ACMG/AMP 2015 Criteria Applied (Richards <em>et al.</em> 2015)</div>
       <div class="card-body">
+        <p class="small text-muted mb-2">The table below lists the 13 ACMG/AMP evidence criteria automated in this pipeline.
+        Pathogenic criteria (left) contribute evidence toward Pathogenic/Likely Pathogenic classification;
+        benign criteria (right) contribute toward Benign/Likely Benign. Criteria are combined using the
+        ACMG 2015 combining rules (Richards <em>et al.</em> 2015, Table 5) to yield the final 5-tier classification.
+        Criteria not listed (e.g., PS1, PS3, PM3, PM5, PM6, PP1, PP4, BS2, BS3, BS4, BP1, BP2, BP3, BP5)
+        require functional or segregation data not available from WGS alone and are not automated.</p>
         <div class="row g-2">
           <div class="col-md-6">
             <table class="table table-sm table-bordered small">
@@ -1428,7 +1434,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
   </section>
 
   <!-- ── CNV ANALYSIS (hidden when not enabled) ───────────────────────────── -->
-  {'<section id="cnv"><div class="section-header"><h5 class="mb-0">Copy Number Variant (CNV) Analysis</h5></div>' if (used_cnvkit or used_spectre or used_pbwdl or cnv_data.get('n_samples_scanned', 0) > 0) else '<!--CNV hidden-->'}
+  {'<section id="cnv"><div class="section-header"><h5 class="mb-0">Copy Number Variant (CNV) Analysis</h5></div><p class="small text-muted mb-3">Copy number variants (CNVs) are genomic segments (&gt;1 kb) that are duplicated or deleted relative to the reference genome. CNVs are a significant cause of inherited cardiomyopathy — LDLR large deletions account for 5–10% of familial hypercholesterolaemia cases undetectable by SNV calling alone (Iacocca <em>et al.</em> 2018, <em>Genet Med</em> 20:1479–1484), and large PKP2 deletions are a recognised cause of arrhythmogenic cardiomyopathy (Gerull <em>et al.</em> 2004, <em>Nat Genet</em> 36:1162–1164). For PacBio HiFi data, CNV detection uses sawfish copy-number segmentation from the pbWDL workflow; for Illumina, CNVkit (Talevich <em>et al.</em> 2016) is used; for ONT, Spectre (Danis <em>et al.</em>, GitHub). All CNV calls should be validated by an orthogonal method (array CGH or MLPA) before clinical reporting.</p>' if (used_cnvkit or used_spectre or used_pbwdl or cnv_data.get('n_samples_scanned', 0) > 0) else '<!--CNV hidden-->'}
 
     <div class="card mb-4">
       <div class="card-header bg-light fw-bold d-flex justify-content-between">
@@ -1437,31 +1443,17 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
       </div>
       <div class="card-body {'p-0' if cnv_events else ''}">
         {'<div class="table-responsive"><table class="table table-hover table-sm mb-0"><thead class="table-dark"><tr><th>Gene</th><th class="text-center">Sample</th><th class="text-center">Type</th><th class="text-center">Location</th><th class="text-center">Size</th><th class="text-center">Copy N</th></tr></thead><tbody>' + cnv_rows + '</tbody></table></div>' if cnv_events else (f'<div class="text-muted text-center py-3">CNV analysis ran (pbWDL/sawfish copy-number segmentation, {cnv_data.get("n_samples_scanned",0)} of 9 samples, sex-ploidy-aware) — 0 events detected in the {panel_n_genes}-gene comprehensive panel</div>' if cnv_data.get('n_samples_scanned',0) > 0 else f'<div class="text-muted text-center py-3">CNV analysis not enabled for this run &mdash; {({"pacbio": "set run_pbwdl: true in config.yml (PacBio HiFi CNV comes from pbWDL/sawfish, not CNVkit/Spectre)", "illumina": "set run_cnvkit: true in config.yml", "ont": "set run_spectre: true in config.yml"}).get(config.get("platform", ""), "set run_pbwdl/run_cnvkit/run_spectre: true in config.yml as appropriate for your platform")}</div>')}
-        <div class="p-2 text-muted small">
-          <strong>CNV clinical relevance — cardiomyopathy genes:</strong>
-          TTN (~280 kb) 25% familial DCM from truncating + large deletions |
-          MYBPC3 25 bp founder deletion (South Asian HCM) |
-          PKP2 large deletions (ARVC) |
-          LMNA whole-gene deletions (DCM + conduction disease)
-        </div>
-        <div class="p-2 text-muted small">
-          <strong>CNV clinical relevance — cardiometabolic genes:</strong>
-          LDLR large deletions/duplications (~5-10% of familial hypercholesterolaemia cases, undetectable by SNV
-          calling alone) |
-          PCSK9/APOB gene-dosage changes affecting LDL clearance |
-          HNF1B whole-gene deletion (17q12 microdeletion syndrome — MODY5 + renal disease) |
-          ABCC8/KCNJ11 focal deletions (congenital hyperinsulinism)
-        </div>
+        {'<details class="p-2 small text-muted"><summary class="fw-bold">CNV clinical relevance (reference)</summary><div class="mt-1"><strong>Cardiomyopathy:</strong> TTN large deletions (25% familial DCM) · MYBPC3 25 bp founder deletion (South Asian HCM) · PKP2 large deletions (ARVC) · LMNA whole-gene deletions (DCM + conduction disease)<br><strong>Cardiometabolic:</strong> LDLR deletions/duplications (5-10% familial hypercholesterolaemia) · PCSK9/APOB gene-dosage changes · HNF1B 17q12 microdeletion (MODY5) · ABCC8/KCNJ11 focal deletions (congenital hyperinsulinism)</div></details>' if not cnv_events else '<div class="p-2 text-muted small"><strong>CNV clinical relevance:</strong> TTN large deletions (25% familial DCM) · MYBPC3 25 bp founder deletion (South Asian HCM) · PKP2 large deletions (ARVC) · LMNA whole-gene deletions (DCM + conduction disease) · LDLR deletions/duplications (5-10% familial hypercholesterolaemia)</div>'}
         {_cnv_method_note}
       </div>
     </div>
   {'</section>' if (used_cnvkit or used_spectre or used_pbwdl or cnv_data.get('n_samples_scanned', 0) > 0) else ''}
 
   <!-- ── STRUCTURAL VARIANTS (hidden when no SV callers ran) ────────────────── -->
-  {'<section id="svs"><div class="section-header"><h5 class="mb-0">Structural Variant Analysis</h5></div>' + narrative_block("sv_analysis", "SV Analysis") + '<div class="card mb-4"><div class="card-body"><div class="row g-3"><div class="col-md-6"><div class="fw-bold mb-2">Why SVs matter in cardiomyopathy:</div><ul class="small"><li><strong>TTN</strong> (~280 kb) — 25% familial DCM from truncating + large deletions</li><li><strong>MYBPC3</strong> — 25 bp founder deletion (South Asian HCM)</li><li><strong>PKP2</strong> — large deletions (ARVC)</li><li><strong>LMNA</strong> — whole-gene deletions (DCM + conduction disease)</li></ul></div><div class="col-md-6"><div class="fw-bold mb-2">SV detection parameters:</div><table class="table table-sm table-bordered small mb-0"><tr><th>Min SV size</th><td>50 bp</td></tr><tr><th>Min read support</th><td>3 reads</td></tr><tr><th>Callers</th><td>' + (', '.join(sv_callers_used) if sv_callers_used else 'None') + '</td></tr><tr><th>SV types</th><td>DEL, INS, DUP, INV, BND</td></tr></table></div></div></div></div></section>' if (used_sniffles or used_pbsv) else ''}
+  {'<section id="svs"><div class="section-header"><h5 class="mb-0">Structural Variant Analysis</h5></div><p class="small text-muted mb-3">Structural variants (SVs) are genomic rearrangements &ge;50 bp, including deletions (DEL), insertions (INS), duplications (DUP), inversions (INV), and translocations (BND). Long-read sequencing (PacBio HiFi) detects SVs with substantially higher sensitivity than short reads &mdash; Smolka <em>et al.</em> (2024, <em>Nat Biotechnol</em> 42:1571&ndash;1580) demonstrated that Sniffles2 identifies &gt;20,000 SVs per genome from HiFi data, compared to ~5,000 from short reads. SVs are particularly important in cardiomyopathy: TTN truncating variants (including large deletions spanning multiple exons) cause ~25% of familial DCM (Herman <em>et al.</em> 2012, <em>N Engl J Med</em> 366:619&ndash;628), and PKP2 large deletions are a recognised cause of ARVC (Gerull <em>et al.</em> 2004, <em>Nat Genet</em> 36:1162&ndash;1164).</p>' + narrative_block("sv_analysis", "SV Analysis") + '<div class="card mb-4"><div class="card-body"><div class="row g-3"><div class="col-md-6"><div class="fw-bold mb-2">Why SVs matter in cardiomyopathy:</div><ul class="small"><li><strong>TTN</strong> (~280 kb) — 25% familial DCM from truncating + large deletions</li><li><strong>MYBPC3</strong> — 25 bp founder deletion (South Asian HCM)</li><li><strong>PKP2</strong> — large deletions (ARVC)</li><li><strong>LMNA</strong> — whole-gene deletions (DCM + conduction disease)</li></ul></div><div class="col-md-6"><div class="fw-bold mb-2">SV detection parameters:</div><table class="table table-sm table-bordered small mb-0"><tr><th>Min SV size</th><td>50 bp</td></tr><tr><th>Min read support</th><td>3 reads</td></tr><tr><th>Callers</th><td>' + (', '.join(sv_callers_used) if sv_callers_used else 'None') + '</td></tr><tr><th>SV types</th><td>DEL, INS, DUP, INV, BND</td></tr></table></div></div></div></div></section>' if (used_sniffles or used_pbsv) else ''}
 
   <!-- ── PBWDL (hidden when pbWDL was not run) ──────────────────────────────── -->
-  {'<section id="pbwdl"><div class="section-header"><h5 class="mb-0">PacBio HiFi-human-WGS-WDL (pbWDL) Results</h5></div><div class="card mb-4"><div class="card-body"><p class="small">The official PacBio end-to-end WDL workflow (DeepVariant, sawfish SVs + CNV, TRGT, HiPhase, Paraphase) was run per-sample via miniwdl.</p><div class="row g-3 text-center"><div class="col-md-3"><div class="metric-card blue"><div class="metric-value text-primary">' + str(pbwdl_data.get("n_samples_completed", 0)) + '</div><div class="text-muted">Samples Completed</div></div></div><div class="col-md-3"><div class="metric-card green"><div class="metric-value text-success">' + (f"{pbwdl_data['total_snv_variants']:,}" if pbwdl_data.get("total_snv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted">Cohort SNV/Indel</div></div></div><div class="col-md-3"><div class="metric-card purple"><div class="metric-value" style="color:#805ad5">' + (f"{pbwdl_data['panel_snv_variants']:,}" if pbwdl_data.get("panel_snv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted">Within Cardio Panel</div></div></div><div class="col-md-3"><div class="metric-card red"><div class="metric-value text-danger">' + (f"{pbwdl_data['total_sv_variants']:,}" if pbwdl_data.get("total_sv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted">Cohort SV</div></div></div></div></div></div></section>' if pbwdl_data.get('n_samples_completed', 0) > 0 else ''}
+  {'<section id="pbwdl"><div class="section-header"><h5 class="mb-0">PacBio HiFi-human-WGS-WDL (pbWDL) Results</h5></div><div class="card mb-4"><div class="card-body"><p class="small text-muted mb-3">The official PacBio end-to-end WDL workflow was run per-sample via miniwdl. It includes DeepVariant v1.6 (Poplin <em>et al.</em> 2018, <em>Nat Biotechnol</em> 36:983–987) for small variant calling, sawfish for structural variants + copy-number segmentation, TRGT for tandem-repeat genotyping (Dolzhenko <em>et al.</em> 2024, <em>Nat Biotechnol</em> 42:1549–1561), HiPhase for read-based phasing, and Paraphase for paralog resolution. These calls are <strong>independent of</strong> the GATK/bcftools/FreeBayes consensus above and are not yet merged into the ACMG tiering. Counts below are PASS-filtered variants from the merged cohort VCFs. A typical WGS genome yields ~4–5 million PASS variants per sample (Byrska-Bishop <em>et al.</em> 2022, <em>Cell</em> 185:3426–3440).</p><div class="row g-3 text-center"><div class="col-md-3"><div class="metric-card blue"><div class="metric-value text-primary">' + str(pbwdl_data.get("n_samples_completed", 0)) + '</div><div class="text-muted small">Samples Completed</div></div></div><div class="col-md-3"><div class="metric-card green"><div class="metric-value text-success">' + (f"{pbwdl_data['total_snv_variants']:,}" if pbwdl_data.get("total_snv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted small">Cohort SNV/Indel (PASS)</div></div></div><div class="col-md-3"><div class="metric-card purple"><div class="metric-value" style="color:#805ad5">' + (f"{pbwdl_data['panel_snv_variants']:,}" if pbwdl_data.get("panel_snv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted small">Within Cardio Panel</div></div></div><div class="col-md-3"><div class="metric-card red"><div class="metric-value text-danger">' + (f"{pbwdl_data['total_sv_variants']:,}" if pbwdl_data.get("total_sv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted small">Cohort SV (PASS)</div></div></div></div></div></div></section>' if pbwdl_data.get('n_samples_completed', 0) > 0 else ''}
 
   <!-- ── PIPELINE INFORMATION ─────────────────────────────────────────────── -->
   <section id="methods">
@@ -1630,6 +1622,19 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
           <li>Andrews S. FastQC: a quality control tool for high throughput sequence data. Babraham Bioinformatics; 2010. <a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" target="_blank">https://www.bioinformatics.babraham.ac.uk/projects/fastqc/</a></li>
           <li>Ommen SR, <em>et al.</em> 2020 AHA/ACC Guideline for the Diagnosis and Treatment of Patients With Hypertrophic Cardiomyopathy. <em>Circulation</em>. 2020;142(25):e558–e631. <a href="https://doi.org/10.1161/CIR.0000000000000937" target="_blank">doi:10.1161/CIR.0000000000000937</a></li>
           <li>Danis D, <em>et al.</em> Spectre: a tool for inferring copy number variants from long-read sequencing data. GitHub. <a href="https://github.com/fritzsedlazeck/Spectre" target="_blank">https://github.com/fritzsedlazeck/Spectre</a></li>
+          <li>Wenger AM, <em>et al.</em> Accurate circular consensus long-read sequencing improves variant detection and assembly of a human genome. <em>Nat Biotechnol</em>. 2019;37:1155–1162. <a href="https://doi.org/10.1038/s41587-019-0217-9" target="_blank">doi:10.1038/s41587-019-0217-9</a> (PacBio HiFi)</li>
+          <li>Price AL, <em>et al.</em> Principal components analysis corrects for stratification in genome-wide association studies. <em>Nat Genet</em>. 2006;38:904–909. <a href="https://doi.org/10.1038/ng1847" target="_blank">doi:10.1038/ng1847</a> (PCA)</li>
+          <li>Manrai AK, <em>et al.</em> Genetic misdiagnoses and the potential for health disparities. <em>N Engl J Med</em>. 2016;375:655–665. <a href="https://doi.org/10.1056/NEJMsa1507092" target="_blank">doi:10.1056/NEJMsa1507092</a></li>
+          <li>Herman DS, <em>et al.</em> Truncations of titin causing dilated cardiomyopathy. <em>N Engl J Med</em>. 2012;366:619–628. <a href="https://doi.org/10.1056/NEJMoa1110186" target="_blank">doi:10.1056/NEJMoa1110186</a></li>
+          <li>Gerull B, <em>et al.</em> Mutations in the desmosomal protein plakophilin-2 are common in arrhythmogenic right ventricular cardiomyopathy. <em>Nat Genet</em>. 2004;36:1162–1164. <a href="https://doi.org/10.1038/ng1461" target="_blank">doi:10.1038/ng1461</a></li>
+          <li>Iacocca MA, <em>et al.</em> ClinVar database of global familial hypercholesterolemia-associated DNA variants. <em>Genet Med</em>. 2018;20:1479–1484. <a href="https://doi.org/10.1038/gim.2018.69" target="_blank">doi:10.1038/gim.2018.69</a></li>
+          <li>Byrska-Bishop M, <em>et al.</em> High-coverage whole-genome sequencing of the expanded 1000 Genomes Project cohort. <em>Cell</em>. 2022;185:3426–3440. <a href="https://doi.org/10.1016/j.cell.2022.08.004" target="_blank">doi:10.1016/j.cell.2022.08.004</a></li>
+          <li>Dolzhenko E, <em>et al.</em> Characterization and visualization of tandem repeats at genome scale. <em>Nat Biotechnol</em>. 2024;42:1549–1561. <a href="https://doi.org/10.1038/s41587-023-02057-3" target="_blank">doi:10.1038/s41587-023-02057-3</a> (TRGT)</li>
+          <li>Roberts AM, <em>et al.</em> Integrated allelic, transcriptional, and phenomic dissection of the cardiac effects of titin truncations in health and disease. <em>Sci Transl Med</em>. 2015;7:270ra6. <a href="https://doi.org/10.1126/scitranslmed.3010134" target="_blank">doi:10.1126/scitranslmed.3010134</a></li>
+          <li>Rehm HL, <em>et al.</em> ClinGen — The Clinical Genome Resource. <em>N Engl J Med</em>. 2015;372:2235–2242. <a href="https://doi.org/10.1056/NEJMsr1406261" target="_blank">doi:10.1056/NEJMsr1406261</a></li>
+          <li>Krusche P, <em>et al.</em> Best practices for benchmarking germline small-variant calls in human genomes. <em>Nat Biotechnol</em>. 2019;37:555–560. <a href="https://doi.org/10.1038/s41587-019-0054-x" target="_blank">doi:10.1038/s41587-019-0054-x</a></li>
+          <li>DePristo MA, <em>et al.</em> A framework for variation discovery and genotyping using next-generation DNA sequencing data. <em>Nat Genet</em>. 2011;43:491–498. <a href="https://doi.org/10.1038/ng.806" target="_blank">doi:10.1038/ng.806</a></li>
+          <li>Sims D, <em>et al.</em> Sequencing depth and coverage: key considerations in genomic analyses. <em>Nat Rev Genet</em>. 2014;15:121–132. <a href="https://doi.org/10.1038/nrg3642" target="_blank">doi:10.1038/nrg3642</a></li>
         </ol>
       </div>
       </div>

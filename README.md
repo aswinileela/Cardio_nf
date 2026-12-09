@@ -6,6 +6,10 @@
 
 Implements a 9-stage WGS workflow using the [CardiacGeneAtlas](https://github.com/aswinileela/CardiacGeneAtlas) (1,162 genes, 3 disease panels, 4 evidence tiers) for cardiac gene panel filtering.
 
+📊 **[View Example Results](https://aswinileela.github.io/Cardio_nf/CardioNF-HPRC9_20261210_report.html)** — Full HTML report from a 9-sample HPRC PacBio HiFi validation cohort (HG002, HG00438, HG00621, HG00735, HG01071, HG01891, HG01978, HG02257, HG02622, HG03453)
+
+---
+
 ## Pipeline Flowchart
 
 ### Phase 1: From Reads to Variants (Stages 1–5)

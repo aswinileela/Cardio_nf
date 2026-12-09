@@ -302,8 +302,8 @@ def summarize_variants(all_variants: list[dict]) -> dict:
 
 
 def _bcftools_count(vcf_path: Path, region_bed: Path = None) -> int:
-    """Count variant records in a VCF, optionally restricted to a BED of regions."""
-    cmd = ['bcftools', 'view', '-H']
+    """Count PASS variant records in a VCF, optionally restricted to a BED of regions."""
+    cmd = ['bcftools', 'view', '-H', '-f', 'PASS,.']
     if region_bed is not None and region_bed.exists():
         cmd += ['-R', str(region_bed)]
     cmd.append(str(vcf_path))
