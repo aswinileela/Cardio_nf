@@ -94,5 +94,5 @@ dependencies:
   - pip
   - pip:
     - python-docx>=1.1
-    - kaleido==0.2.1        # Plotly static export (conda version unavailable)
+    - kaleido>=1.0.0        # Plotly static export (v1+ required by plotly)
     - pycoqc>=2.5
