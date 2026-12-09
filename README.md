@@ -8,81 +8,9 @@ Implements a 9-stage WGS workflow using the [CardiacGeneAtlas](https://github.co
 
 ## Pipeline Flowchart
 
-### From Reads to Variants (Stages 1–5)
+**Phase 1:** From Reads to Variants (Stages 1–5) | **Phase 2:** From Variants to a Clinical Report (Stages 6–9)
 
-```mermaid
-flowchart TD
-    subgraph S1["1 · INPUT"]
-        A1["PacBio HiFi<br/>BAM/FASTQ · ≥15× · >10 kb"]
-        A2["ONT (Nanopore)<br/>FASTQ · ≥20× · R9/R10"]
-        A3["Illumina NovaSeq<br/>FASTQ PE · ≥30× · 150 bp"]
-    end
-
-    subgraph S2["2 · QUALITY CONTROL"]
-        B1["FastQC · fastp<br/>Read length, N50, quality"]
-        B2["NanoStat · FastQC<br/>Pore quality, yield"]
-        B3["FastQC · Trimmomatic<br/>Adapter trim + quality filter"]
-    end
-
-    subgraph S3["3 · ALIGN TO GRCh38"]
-        C1["pbmm2<br/>(map-hifi)<br/>PacBio-native aligner"]
-        C2["minimap2<br/>(map-ont)<br/>Long-read aligner"]
-        C3["BWA-MEM2<br/>MarkDuplicates → BQSR"]
-    end
-
-    subgraph S4["4 · COVERAGE & QC"]
-        D1["mosdepth — WGS depth + gene panel"]
-        D2["samtools flagstat · idxstats"]
-        D3["MultiQC"]
-    end
-
-    subgraph S5["5 · VARIANT CALLING"]
-        E1["SNV / Indel<br/>GATK HaplotypeCaller · bcftools mpileup<br/>FreeBayes · DeepVariant · Clair3<br/><i>Consensus: ≥2 callers</i>"]
-        E2["Structural Variants<br/>pbsv · Sniffles2 · Manta (Illumina)"]
-        E3["CNV<br/>CNVkit (Illumina) · Spectre (ONT)"]
-        E4["pbWDL<br/>HiFi-human-WGS-WDL v3.1"]
-    end
-
-    A1 --> B1 --> C1
-    A2 --> B2 --> C2
-    A3 --> B3 --> C3
-    C1 --> S4
-    C2 --> S4
-    C3 --> S4
-    S4 --> S5
-```
-
-### From Variants to a Clinical Report (Stages 6–9)
-
-```mermaid
-flowchart TD
-    subgraph S6["6 · VARIANT ANNOTATION"]
-        F1["snpEff GRCh38.99<br/>Functional effect"]
-        F2["ClinVar<br/>Clinical significance"]
-        F3["gnomAD v4.1<br/>Pop. AF · MAF filter"]
-        F4["VEP<br/>Ensembl annotation"]
-    end
-
-    subgraph S7["7 · CLINICAL CLASSIFICATION"]
-        G1["ACMG/AMP 2015 — 11 criteria<br/>PVS1 · PS4 · PM1 · PM2 · PM4 · PP2 · PP3 · BA1 · BS1 · BP4 · BP7"]
-        G2["→ Pathogenic · Likely pathogenic · VUS · Likely benign · Benign<br/><i>PP5 and BP6 not used, per ClinGen SVI (2018)</i>"]
-    end
-
-    subgraph S8["8 · GENE PANEL FILTER"]
-        H1["CardiacGeneAtlas<br/>1,162 genes · 3 panels · 4 tiers<br/>Configurable: tier 1 / 1-2 / 1-3"]
-    end
-
-    subgraph S9["9 · OUTPUT"]
-        I1["HTML report"]
-        I2["Word (.docx)"]
-        I3["Supp. tables (XLSX)"]
-        I4["Per-sample VCF"]
-        I5["R figures (PDF + PNG)"]
-    end
-
-    S6 --> G1 --> G2 --> S8 --> S9
-    F1 --- F2 --- F3 --- F4
-```
+![Cardiomyopathy & Cardiometabolic Pipeline](docs/pipeline_flowchart.png)
 
 ## Pipeline Stages
 
