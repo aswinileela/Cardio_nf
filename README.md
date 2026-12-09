@@ -8,9 +8,13 @@ Implements a 9-stage WGS workflow using the [CardiacGeneAtlas](https://github.co
 
 ## Pipeline Flowchart
 
-**Phase 1:** From Reads to Variants (Stages 1–5) | **Phase 2:** From Variants to a Clinical Report (Stages 6–9)
+### Phase 1: From Reads to Variants (Stages 1–5)
 
-![Cardiomyopathy & Cardiometabolic Pipeline](docs/pipeline_flowchart.png)
+![Phase 1: From Reads to Variants](docs/pipeline_phase1.png)
+
+### Phase 2: From Variants to a Clinical Report (Stages 6–9)
+
+![Phase 2: From Variants to a Clinical Report](docs/pipeline_phase2.png)
 
 ## Pipeline Stages
 
