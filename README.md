@@ -2,11 +2,11 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21024416.svg)](https://doi.org/10.5281/zenodo.21024416)
 
-**Nextflow DSL2 pipeline for cardiomyopathy and cardiometabolic whole-genome sequencing analysis.**
+A production-ready **Nextflow DSL2** pipeline for whole-genome sequencing analysis of inherited cardiomyopathies and cardiometabolic disorders. It takes raw reads (FASTQ/BAM) from any of the three major sequencing platforms — **PacBio HiFi**, **Illumina**, or **Oxford Nanopore** — and produces a self-contained clinical-grade HTML report with variant tables, ACMG/AMP classification, QC metrics, and polygenic risk scores.
 
-Implements a 9-stage WGS workflow using the [CardiacGeneAtlas](https://github.com/aswinileela/CardiacGeneAtlas) (1,162 genes, 3 disease panels, 4 evidence tiers) for cardiac gene panel filtering.
+The pipeline uses a multi-caller consensus approach (GATK HaplotypeCaller, bcftools, FreeBayes, DeepVariant) requiring variants to be detected by ≥2 independent callers, then filters them through the [CardiacGeneAtlas](https://github.com/aswinileela/CardiacGeneAtlas) — a curated panel of 1,162 genes across 3 disease panels with 4 evidence tiers — for clinical prioritisation.
 
-📊 **[View Example Results](https://aswinileela.github.io/Cardio_nf/CardioNF-HPRC9_20261210_report.html)** — Full HTML report from a 9-sample HPRC PacBio HiFi validation cohort (HG002, HG00438, HG00621, HG00735, HG01071, HG01891, HG01978, HG02257, HG02622, HG03453)
+📊 **[View Example Results](https://aswinileela.github.io/Cardio_nf/CardioNF-HPRC9_20261210_report.html)** — 9-sample HPRC PacBio HiFi validation cohort
 
 ---
 
