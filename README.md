@@ -131,14 +131,10 @@ The pipeline's gene panel comes from [CardiacGeneAtlas](https://github.com/aswin
 
 The gene list was assembled through a six-step automated pipeline:
 
-```mermaid
-flowchart LR
-    P1["1 · Download<br/>11 public databases"] --> P2["2 · Standardise<br/>Disease scope &<br/>HGNC gene names"]
-    P2 --> P3["3 · Search<br/>PubMed + Europe PMC<br/>(PRISMA 2020)"]
-    P3 --> P4["4 · Screen<br/>Automated paper<br/>screening"]
-    P4 --> P5["5 · Grade<br/>Combine evidence,<br/>assign tiers"]
-    P5 --> P6["6 · Export<br/>Gene lists, BED files,<br/>Excel, web viewer"]
-```
+| Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 |
+|:------:|:------:|:------:|:------:|:------:|:------:|
+| **Download** | **Standardise** | **Search** | **Screen** | **Grade** | **Export** |
+| 11 public databases | Disease scope & HGNC gene names | PubMed + Europe PMC (PRISMA 2020) | Automated paper screening | Combine evidence, assign tiers | Gene lists, BED files, Excel, web viewer |
 
 **Data sources** (11 public databases):
 ClinGen, PanelApp UK, PanelApp Australia, Gene2Phenotype, Orphanet, GeneReviews, HPO, ClinVar, HGNC, Ensembl, NCBI Gene.
