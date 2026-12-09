@@ -388,7 +388,9 @@ def load_gene_panel(tsv_path: str) -> dict:
     genes = {}
     with open(tsv_path) as f:
         for row in csv.DictReader(f, delimiter='\t'):
-            genes[row['gene']] = row
+            gene_key = row.get('gene') or row.get('approved_symbol') or row.get('Gene')
+            if gene_key:
+                genes[gene_key] = row
     return genes
 
 

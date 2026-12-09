@@ -273,13 +273,13 @@ def _load_panel_summary(panel_tsv_path):
         import csv as _csv
         with open(panel_tsv_path) as f:
             for row in _csv.DictReader(f, delimiter='\t'):
-                gene = row.get('gene', '')
+                gene = row.get('gene') or row.get('approved_symbol') or row.get('Gene') or ''
                 if not gene or gene in seen:
                     continue
                 seen.add(gene)
                 genes.append(gene)
                 gene_diseases = row.get('disease', '').split(',') if row.get('disease') else []
-                gene_tier = row.get('panel', '')
+                gene_tier = row.get('panel') or row.get('tier') or ''
                 diseases.update(gene_diseases)
                 if gene_tier == 'CORE':
                     core_count += 1
@@ -354,9 +354,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
 
     def _render_prs_section(pt):
         if not pt:
-            return ('<div class="alert alert-secondary py-2 text-center small">'
-                    'Polygenic risk scores — no PGS Catalog score files configured '
-                    '(<code>pgs_dir</code> empty); ancestry PCA above still applies.</div>')
+            return ''  # hide entirely when no PRS data available
         head = "".join(f"<th class='text-center'>{t}</th>" for t in pt["traits"])
         body_rows = []
         for s in pt["samples"]:
@@ -405,13 +403,13 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
     def cardio_fig(name, alt="Figure"):
         src = b64img(cardio_fig_dir / f"{name}.png")
         if not src:
-            return f'<div class="alert alert-secondary py-2 text-center small">{alt} — not yet generated</div>'
+            return ''  # hide when no data
         return (f'<img src="{src}" alt="{alt}" '
                 f'class="img-fluid rounded shadow-sm fig-zoom" '
                 f'title="Click to zoom / download">')
 
-    def fig_interactive(name):
-        return ""   # replaced by universal click-to-zoom on all figures
+    def _has_cardio_fig(name):
+        return bool(b64img(cardio_fig_dir / f"{name}.png"))
 
     def narrative_block(key, title):
         n = narratives.get(key, {})
@@ -752,9 +750,9 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
         <li class="nav-item"><a class="nav-link" href="#variants">Variants</a></li>
         <li class="nav-item"><a class="nav-link" href="#cardio">Cardio Panel</a></li>
         <li class="nav-item"><a class="nav-link" href="#acmg">ACMG</a></li>
-        <li class="nav-item"><a class="nav-link" href="#cnv">CNV</a></li>
-        <li class="nav-item"><a class="nav-link" href="#svs">SVs</a></li>
-        <li class="nav-item"><a class="nav-link" href="#pbwdl">pbWDL</a></li>
+        {'<li class="nav-item"><a class="nav-link" href="#cnv">CNV</a></li>' if used_cnvkit or used_spectre or used_pbwdl else ''}
+        {'<li class="nav-item"><a class="nav-link" href="#svs">SVs</a></li>' if used_sniffles or used_pbsv else ''}
+        {'<li class="nav-item"><a class="nav-link" href="#pbwdl">pbWDL</a></li>' if used_pbwdl else ''}
         <li class="nav-item"><a class="nav-link" href="#methods">Pipeline Info</a></li>
         <li class="nav-item"><a class="nav-link" href="#software">Software &amp; Tools</a></li>
         <li class="nav-item"><a class="nav-link" href="#references">References</a></li>
@@ -1027,7 +1025,6 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
           <div class="card-header bg-light fw-bold">Coverage per Sample (GRCh38)</div>
           <div class="card-body text-center">
             {fig_img("01_coverage_per_sample", "Coverage per sample")}
-            {fig_interactive("01_coverage_per_sample")}
             <div class="text-muted small mt-1">Mean genome-wide depth per sample (mosdepth); red line marks the
             10&times; minimum-coverage threshold.</div>
           </div>
@@ -1084,48 +1081,55 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
 
     {narrative_block("variant_calling", "Variant Calling Summary")}
 
-    <!-- Variant counts -->
-    <div class="card mb-4">
-      <div class="card-header bg-light fw-bold">Variant Counts by Caller</div>
-      <div class="card-body text-center">
-        {fig_img("03_variant_counts", "Variant counts")}
-        {fig_interactive("03_variant_counts")}
-        <div class="text-muted small mt-1">Total SNV/indel calls per caller across the cohort, before any
-        cross-caller consensus or panel filtering.</div>
-      </div>
-    </div>
-
-    <!-- Ts/Tv -->
-    <div class="card mb-4">
-      <div class="card-header bg-light fw-bold">Ts/Tv Ratio (expected WGS: 2.0–2.1)</div>
-      <div class="card-body text-center">
-        {fig_img("04_tstv_ratio", "Ts/Tv ratio")}
-        <div class="text-muted small mt-1">Transition/transversion ratio per caller — a standard WGS quality
-        signal; values well outside 1.8&ndash;2.3 suggest a calling artefact.</div>
-      </div>
-    </div>
-
-    <!-- Caller comparison table -->
-    <div class="card mb-4">
-      <div class="card-header bg-light fw-bold">Caller Performance Summary</div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover table-sm mb-0">
-            <thead class="table-dark">
-              <tr>
-                <th>Caller</th>
-                <th class="text-center">Total Variants</th>
-                <th class="text-center">SNPs</th>
-                <th class="text-center">INDELs</th>
-                <th class="text-center">Ts/Tv</th>
-              </tr>
-            </thead>
-            <tbody>
-              {caller_rows if caller_rows else '<tr><td colspan="5" class="text-center text-muted">Variant stats not yet available</td></tr>'}
-            </tbody>
-          </table>
+    <!-- Variant counts + Ts/Tv side-by-side -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header bg-light fw-bold small">Variant Counts by Caller</div>
+          <div class="card-body text-center p-2">
+            {fig_img("03_variant_counts", "Variant counts")}
+            <div class="text-muted small mt-1">Total SNV/indel calls per caller, before consensus or panel filtering.</div>
+          </div>
         </div>
-        <div class="p-2 text-muted small">Ts/Tv range 1.8–2.3 is acceptable for WGS (shown in green)</div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100">
+          <div class="card-header bg-light fw-bold small">Ts/Tv Ratio (expected WGS: 2.0–2.1)</div>
+          <div class="card-body text-center p-2">
+            {fig_img("04_tstv_ratio", "Ts/Tv ratio")}
+            <div class="text-muted small mt-1">Transition/transversion ratio per caller; values outside 1.8–2.3 suggest artefacts.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Caller comparison table (collapsed by default) -->
+    <div class="card mb-4">
+      <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+        <span>Caller Performance Summary</span>
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+                data-bs-toggle="collapse" data-bs-target="#callerTableCollapse">Show / Hide</button>
+      </div>
+      <div class="collapse" id="callerTableCollapse">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+              <thead class="table-dark">
+                <tr>
+                  <th>Caller</th>
+                  <th class="text-center">Total Variants</th>
+                  <th class="text-center">SNPs</th>
+                  <th class="text-center">INDELs</th>
+                  <th class="text-center">Ts/Tv</th>
+                </tr>
+              </thead>
+              <tbody>
+                {caller_rows if caller_rows else '<tr><td colspan="5" class="text-center text-muted">Variant stats not yet available</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+          <div class="p-2 text-muted small">Ts/Tv range 1.8–2.3 is acceptable for WGS (shown in green)</div>
+        </div>
       </div>
     </div>
   </section>
@@ -1136,27 +1140,10 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
 
     {narrative_block("cardio_findings", "Cardiomyopathy Findings")}
 
-    <!-- Gene coverage heatmap -->
-    <div class="card mb-4">
-      <div class="card-header bg-light fw-bold">Gene Panel Coverage Heatmap (all samples)</div>
-      <div class="card-body text-center">
-        {fig_img("05_cardio_gene_heatmap", "Coverage heatmap")}
-        {fig_interactive("05_cardio_gene_heatmap")}
-        <div class="text-muted small mt-1">Mean sequencing depth per gene (rows) per sample (columns) across the
-        comprehensive panel — identifies any gene/sample combination with inadequate coverage for confident
-        variant calling.</div>
-      </div>
-    </div>
-
-    <!-- Top genes by variant burden -->
-    <div class="card mb-4">
-      <div class="card-header bg-light fw-bold">Top Panel Genes by Variant Burden</div>
-      <div class="card-body text-center">
-        {fig_img("07_cardio_variant_genes", "Variant counts per gene")}
-        <div class="text-muted small mt-1">Panel genes ranked by total variant count (any caller, any ACMG tier)
-        across the cohort — raw burden, not a clinical-significance ranking (see the Prioritised Variants table
-        below for tiered findings).</div>
-      </div>
+    <!-- Gene coverage heatmap + Top genes side-by-side, hidden when no data -->
+    <div class="row g-3 mb-4">
+      {'<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light fw-bold small">Gene Panel Coverage Heatmap</div><div class="card-body text-center p-2" style="max-height:450px;overflow-y:auto">' + fig_img("05_cardio_gene_heatmap", "Coverage heatmap") + '<div class="text-muted small mt-1">Mean depth per gene per sample across the panel.</div></div></div></div>' if b64img(fd / "05_cardio_gene_heatmap.png") else ''}
+      {'<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light fw-bold small">Top Panel Genes by Variant Burden</div><div class="card-body text-center p-2" style="max-height:450px;overflow-y:auto">' + fig_img("07_cardio_variant_genes", "Variant counts per gene") + '<div class="text-muted small mt-1">Panel genes ranked by total variant count (any caller, any tier).</div></div></div></div>' if b64img(fd / "07_cardio_variant_genes.png") else ''}
     </div>
 
     <!-- Priority variants table — clinical grade -->
@@ -1170,9 +1157,9 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
         </span>
       </div>
       <div class="card-body p-0">
-        <div class="table-responsive">
+        <div class="table-responsive" style="max-height:500px; overflow-y:auto">
           <table class="table table-hover table-sm mb-0" style="font-size:0.78rem">
-            <thead class="table-dark">
+            <thead class="table-dark" style="position:sticky;top:0;z-index:1">
               <tr>
                 <th>Gene</th>
                 <th>Condition</th>
@@ -1211,67 +1198,15 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
       </div>
     </div>
 
-    <!-- R-generated publication figures -->
-    <div class="row g-3 mb-4">
-      <div class="col-12">
-        <h6 class="fw-bold text-muted mb-2">Cardiomyopathy Research Figures</h6>
-      </div>
-      <div class="col-md-6">
-        <div class="card h-100">
-          <div class="card-header bg-light small fw-bold">Figure 1. Gene Panel Overview</div>
-          <div class="card-body text-center p-2">
-            {cardio_fig("00_cardio_panel_overview", "Cardio panel overview")}
-            <div class="mt-2 p-2 bg-light border rounded small text-start text-muted">
-              Overview of the {panel_n_genes}-gene cardiomyopathy gene panel used in this study, categorised by disease subtype{f' ({panel_disease_desc})' if panel_disease_desc else ''}. Each gene is colour-coded by its primary disease association.
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card h-100">
-          <div class="card-header bg-light small fw-bold">Figure 2. Gene Variant Burden (Lollipop)</div>
-          <div class="card-body text-center p-2">
-            {cardio_fig("01_gene_burden_lollipop", "Gene variant burden lollipop")}
-            <div class="mt-2 p-2 bg-light border rounded small text-start text-muted">
-              Lollipop plot showing the number of variants identified per cardiomyopathy gene across all cohort samples. Genes are ranked by total variant count. Circle size reflects variant burden; colour indicates disease subtype.
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card h-100">
-          <div class="card-header bg-light small fw-bold">Figure 3. Cardiomyopathy Type Breakdown</div>
-          <div class="card-body text-center p-2">
-            {cardio_fig("02_cardiomyopathy_type_breakdown", "Cardiomyopathy type breakdown")}
-            <div class="mt-2 p-2 bg-light border rounded small text-start text-muted">
-              Distribution of variants across cardiomyopathy disease subtypes (HCM, DCM, ARVC, LVNC, RCM). Proportions reflect the relative variant burden per disease category in the cohort.
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card h-100">
-          <div class="card-header bg-light small fw-bold">Figure 4. Variant Impact Distribution</div>
-          <div class="card-body text-center p-2">
-            {cardio_fig("03_variant_impact_distribution", "Variant impact distribution")}
-            <div class="mt-2 p-2 bg-light border rounded small text-start text-muted">
-              Stacked bar chart showing the functional impact classification (HIGH, MODERATE, LOW, MODIFIER) of variants in the cardiomyopathy gene panel, as predicted by snpEff GRCh38.99.
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card h-100">
-          <div class="card-header bg-light small fw-bold">Figure 5. Known Pathogenic Variants</div>
-          <div class="card-body text-center p-2">
-            {cardio_fig("05_known_pathogenic_variants", "Known pathogenic variants") if n_clinvar_path > 0 else '<div class="alert alert-success py-3 mb-0 small text-start"><strong>No ClinVar-confirmed pathogenic / likely-pathogenic variants</strong> were detected in the cardiomyopathy gene panel for this cohort. Prioritised findings in this report are driven by ACMG criteria (e.g. PVS1 + PM2) rather than existing ClinVar pathogenic classifications.</div>'}
-            <div class="mt-2 p-2 bg-light border rounded small text-start text-muted">
-              ClinVar-confirmed pathogenic and likely pathogenic variants (P/LP) detected in the cardiomyopathy gene panel. Variants are annotated with ClinVar review status (stars) and ACMG classification tier.
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- R-generated publication figures (only shown when PNGs exist) -->
+    {'<div class="row g-3 mb-4"><div class="col-12"><h6 class="fw-bold text-muted mb-2">Cardiomyopathy Research Figures</h6></div>'
+     + (_has_cardio_fig("00_cardio_panel_overview") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 1. Gene Panel Overview</div><div class="card-body text-center p-2">' + cardio_fig("00_cardio_panel_overview", "Cardio panel overview") + '</div></div></div>' or '')
+     + (_has_cardio_fig("01_gene_burden_lollipop") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 2. Gene Variant Burden</div><div class="card-body text-center p-2">' + cardio_fig("01_gene_burden_lollipop", "Gene variant burden lollipop") + '</div></div></div>' or '')
+     + (_has_cardio_fig("02_cardiomyopathy_type_breakdown") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 3. Cardiomyopathy Type Breakdown</div><div class="card-body text-center p-2">' + cardio_fig("02_cardiomyopathy_type_breakdown", "Cardiomyopathy type breakdown") + '</div></div></div>' or '')
+     + (_has_cardio_fig("03_variant_impact_distribution") and '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 4. Variant Impact Distribution</div><div class="card-body text-center p-2">' + cardio_fig("03_variant_impact_distribution", "Variant impact distribution") + '</div></div></div>' or '')
+     + '<div class="col-md-6"><div class="card h-100"><div class="card-header bg-light small fw-bold">Fig 5. Known Pathogenic Variants</div><div class="card-body text-center p-2">'
+     + (cardio_fig("05_known_pathogenic_variants", "Known pathogenic variants") if (n_clinvar_path > 0 and _has_cardio_fig("05_known_pathogenic_variants")) else '<div class="alert alert-success py-3 mb-0 small text-start"><strong>No ClinVar-confirmed pathogenic / likely-pathogenic variants</strong> were detected in the gene panel for this cohort.</div>')
+     + '</div></div></div></div>' if any(_has_cardio_fig(n) for n in ["00_cardio_panel_overview", "01_gene_burden_lollipop", "02_cardiomyopathy_type_breakdown", "03_variant_impact_distribution", "05_known_pathogenic_variants"]) else ''}
 
     <!-- Downloadable supplementary tables -->
     <div class="card mb-4">
@@ -1401,47 +1336,8 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
       </div>
     </div>
 
-    <!-- ── Population genetics (cardio_2): ancestry PCA + PRS + multi-ethnic AF ── -->
-    <div class="section-header"><h5 class="mb-0">Population Genetics &amp; Multi-Ethnic Interpretation</h5></div>
-    <div class="row g-3 mb-4">
-      <div class="col-md-7">
-        <div class="card h-100">
-          <div class="card-header bg-light small fw-bold">Ancestry PCA — Population Structure</div>
-          <div class="card-body text-center p-2">
-            {fig_img("10_ancestry_pca", "Ancestry PCA (PC1 vs PC2)")}
-            <div class="mt-2 p-2 bg-light border rounded small text-start text-muted">
-              Principal-component analysis of LD-pruned common variants across the cohort (plink2 <code>--pca</code>).
-              Clustering reflects the genetic ancestry structure of this multi-ethnic cohort — used to interpret
-              variant rarity against the most relevant population rather than a single global frequency.
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-5">
-        <div class="card h-100">
-          <div class="card-header bg-light small fw-bold">Multi-Ethnic Allele Frequencies &amp; PRS</div>
-          <div class="card-body small">
-            {fig_img("11_multiethnic_af", "Multi-ethnic gnomAD AF coverage")}
-            <div class="mt-2 mb-2 p-2 bg-light border rounded small text-start text-muted">
-              <strong>Figure.</strong> Number of comprehensive-panel variants with a real (non-missing) gnomAD v4.1
-              allele frequency, per ancestry population. Middle Eastern (red bar) is highlighted as the configured
-              clinically-relevant reference population for this cohort; the rest establish how coverage compares
-              across the other five gnomAD v4.1 populations queried.
-            </div>
-            <p class="mb-2"><strong>Ancestry-specific gnomAD v4.1 frequencies</strong> are queried for every panel
-            variant — global plus <em>Middle Eastern (mid)</em>, South Asian (sas), African (afr), East Asian (eas),
-            European (nfe), Latino (amr) and Ashkenazi (asj). The <em>Middle Eastern</em> population is highlighted
-            above as the configured reference for calling a variant common vs. rare in this cohort.
-            {f'<strong>{_gnomad_mid.get("with_gnomad_af_mid",0):,} of {_gnomad_mid.get("panel_variants_total",0):,}</strong> comprehensive-panel variants (bcftools, genome-wide) have a real Middle Eastern gnomAD frequency — the rest are absent from gnomAD entirely (consistent with this being a rare-variant-dominated panel scan, see PM2 discussion above), not an annotation failure.' if _gnomad_mid.get("panel_variants_total") else '<span class="text-muted">Middle Eastern AF coverage stat unavailable for this run.</span>'}</p>
-            <p class="mb-0 text-muted">Population-structure and PRS outputs are generated by the pipeline's
-            population-genetics stage (<code>scripts/06_popgen.sh</code>) and complement the rare-variant
-            findings above.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {_render_prs_section(prs_table)}
+    <!-- ── Population genetics — only shown when PCA/PRS/multi-ethnic data exists ── -->
+    {'<div class="section-header"><h5 class="mb-0">Population Genetics &amp; Multi-Ethnic Interpretation</h5></div><div class="row g-3 mb-4">' + ('<div class="col-md-7"><div class="card h-100"><div class="card-header bg-light small fw-bold">Ancestry PCA — Population Structure</div><div class="card-body text-center p-2">' + fig_img("10_ancestry_pca", "Ancestry PCA (PC1 vs PC2)") + '<div class="mt-2 p-2 bg-light border rounded small text-start text-muted">PCA of LD-pruned common variants across the cohort (plink2). Clustering reflects genetic ancestry structure.</div></div></div></div>' if b64img(fd / "10_ancestry_pca.png") else '') + ('<div class="col-md-5"><div class="card h-100"><div class="card-header bg-light small fw-bold">Multi-Ethnic Allele Frequencies</div><div class="card-body text-center p-2">' + fig_img("11_multiethnic_af", "Multi-ethnic gnomAD AF coverage") + '<div class="mt-2 p-2 bg-light border rounded small text-start text-muted">Panel variants with gnomAD v4.1 AF per ancestry population.</div></div></div></div>' if b64img(fd / "11_multiethnic_af.png") else '') + '</div>' + _render_prs_section(prs_table) if (b64img(fd / "10_ancestry_pca.png") or b64img(fd / "11_multiethnic_af.png") or prs_table) else ''}
 
     <!-- ACMG criteria explanation -->
     <div class="card mb-4">
@@ -1484,9 +1380,8 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
     </div>
   </section>
 
-  <!-- ── CNV ANALYSIS ──────────────────────────────────────────────────────── -->
-  <section id="cnv">
-    <div class="section-header"><h5 class="mb-0">Copy Number Variant (CNV) Analysis</h5></div>
+  <!-- ── CNV ANALYSIS (hidden when not enabled) ───────────────────────────── -->
+  {'<section id="cnv"><div class="section-header"><h5 class="mb-0">Copy Number Variant (CNV) Analysis</h5></div>' if (used_cnvkit or used_spectre or used_pbwdl or cnv_data.get('n_samples_scanned', 0) > 0) else '<!--CNV hidden-->'}
 
     <div class="card mb-4">
       <div class="card-header bg-light fw-bold d-flex justify-content-between">
@@ -1513,89 +1408,13 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
         {_cnv_method_note}
       </div>
     </div>
-  </section>
+  {'</section>' if (used_cnvkit or used_spectre or used_pbwdl or cnv_data.get('n_samples_scanned', 0) > 0) else ''}
 
-  <!-- ── STRUCTURAL VARIANTS ────────────────────────────────────────────────── -->
-  <section id="svs">
-    <div class="section-header"><h5 class="mb-0">Structural Variant Analysis (Sniffles2)</h5></div>
+  <!-- ── STRUCTURAL VARIANTS (hidden when no SV callers ran) ────────────────── -->
+  {'<section id="svs"><div class="section-header"><h5 class="mb-0">Structural Variant Analysis</h5></div>' + narrative_block("sv_analysis", "SV Analysis") + '<div class="card mb-4"><div class="card-body"><div class="row g-3"><div class="col-md-6"><div class="fw-bold mb-2">Why SVs matter in cardiomyopathy:</div><ul class="small"><li><strong>TTN</strong> (~280 kb) — 25% familial DCM from truncating + large deletions</li><li><strong>MYBPC3</strong> — 25 bp founder deletion (South Asian HCM)</li><li><strong>PKP2</strong> — large deletions (ARVC)</li><li><strong>LMNA</strong> — whole-gene deletions (DCM + conduction disease)</li></ul></div><div class="col-md-6"><div class="fw-bold mb-2">SV detection parameters:</div><table class="table table-sm table-bordered small mb-0"><tr><th>Min SV size</th><td>50 bp</td></tr><tr><th>Min read support</th><td>3 reads</td></tr><tr><th>Callers</th><td>' + (', '.join(sv_callers_used) if sv_callers_used else 'None') + '</td></tr><tr><th>SV types</th><td>DEL, INS, DUP, INV, BND</td></tr></table></div></div></div></div></section>' if (used_sniffles or used_pbsv) else ''}
 
-    {narrative_block("sv_analysis", "SV Analysis")}
-
-    <div class="card mb-4">
-      <div class="card-body">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <div class="fw-bold mb-2">Why SVs matter in cardiomyopathy:</div>
-            <ul class="small">
-              <li><strong>TTN</strong> (~280 kb) — largest gene; 25% of familial DCM caused by truncating variants + large deletions detectable only by long reads</li>
-              <li><strong>MYBPC3</strong> — large 25 bp deletion (founder mutation in South Asian populations) causing HCM</li>
-              <li><strong>PKP2</strong> — large deletions causing ARVC</li>
-              <li><strong>LMNA</strong> — whole-gene deletions causing severe DCM with conduction disease</li>
-            </ul>
-          </div>
-          <div class="col-md-6">
-            <div class="fw-bold mb-2">Sniffles2 detection parameters:</div>
-            <table class="table table-sm table-bordered small mb-0">
-              <tr><th>Min SV size</th><td>50 bp</td></tr>
-              <tr><th>Min read support</th><td>3 reads</td></tr>
-              <tr><th>Caller</th><td>Sniffles2 (multi-sample)</td></tr>
-              <tr><th>SV types</th><td>DEL, INS, DUP, INV, BND</td></tr>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── PBWDL ─────────────────────────────────────────────────────────────── -->
-  <section id="pbwdl">
-    <div class="section-header"><h5 class="mb-0">PacBio HiFi-human-WGS-WDL (pbWDL) Results</h5></div>
-
-    <div class="card mb-4">
-      <div class="card-body">
-        <p class="small">The official PacBio end-to-end WDL workflow (DeepVariant small variants, sawfish
-        structural variants and copy-number segmentation, TRGT tandem-repeat genotyping, HiPhase read-based
-        phasing, Paraphase paralog resolution) was run per-sample via miniwdl.
-        <span class="text-danger"><strong>These calls are independent of, and not yet merged into, the
-        GATK/bcftools ACMG tiering above</strong></span> — annotating them through the same ClinVar/ACMG
-        pipeline is planned but not yet implemented. The counts below are real, direct counts from the pbWDL
-        cohort VCFs, shown here so this substantial part of the pipeline is not left completely unreported.
-        The workflow also independently produces mitochondrial variant calls (mitorsaw), CpG methylation
-        (methbat/cpg_pileup), and pharmacogenomic diplotyping (PharmCAT/pbstarphase) for every sample —
-        real outputs sitting on disk, not yet surfaced anywhere in this report; a genuine scope gap, not a
-        pipeline failure.</p>
-        <div class="row g-3 text-center">
-          <div class="col-md-3">
-            <div class="metric-card blue">
-              <div class="metric-value text-primary">{pbwdl_data.get('n_samples_completed', 0)}</div>
-              <div class="text-muted">Samples Completed</div>
-            </div>
-          </div>
-          <div class="col-md-3">
-            <div class="metric-card green">
-              <div class="metric-value text-success">{f"{pbwdl_data['total_snv_variants']:,}" if pbwdl_data.get('total_snv_variants', -1) not in (None, -1) else 'N/A'}</div>
-              <div class="text-muted">Cohort SNV/Indel Variants</div>
-              <small class="text-muted">DeepVariant, whole genome</small>
-            </div>
-          </div>
-          <div class="col-md-3">
-            <div class="metric-card purple">
-              <div class="metric-value" style="color:#805ad5">{f"{pbwdl_data['panel_snv_variants']:,}" if pbwdl_data.get('panel_snv_variants', -1) not in (None, -1) else 'N/A'}</div>
-              <div class="text-muted">Within Cardio Panel</div>
-              <small class="text-muted">{panel_n_genes}-gene panel region</small>
-            </div>
-          </div>
-          <div class="col-md-3">
-            <div class="metric-card red">
-              <div class="metric-value text-danger">{f"{pbwdl_data['total_sv_variants']:,}" if pbwdl_data.get('total_sv_variants', -1) not in (None, -1) else 'N/A'}</div>
-              <div class="text-muted">Cohort SV Variants</div>
-              <small class="text-muted">sawfish, whole genome</small>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+  <!-- ── PBWDL (hidden when pbWDL was not run) ──────────────────────────────── -->
+  {'<section id="pbwdl"><div class="section-header"><h5 class="mb-0">PacBio HiFi-human-WGS-WDL (pbWDL) Results</h5></div><div class="card mb-4"><div class="card-body"><p class="small">The official PacBio end-to-end WDL workflow (DeepVariant, sawfish SVs + CNV, TRGT, HiPhase, Paraphase) was run per-sample via miniwdl.</p><div class="row g-3 text-center"><div class="col-md-3"><div class="metric-card blue"><div class="metric-value text-primary">' + str(pbwdl_data.get("n_samples_completed", 0)) + '</div><div class="text-muted">Samples Completed</div></div></div><div class="col-md-3"><div class="metric-card green"><div class="metric-value text-success">' + (f"{pbwdl_data['total_snv_variants']:,}" if pbwdl_data.get("total_snv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted">Cohort SNV/Indel</div></div></div><div class="col-md-3"><div class="metric-card purple"><div class="metric-value" style="color:#805ad5">' + (f"{pbwdl_data['panel_snv_variants']:,}" if pbwdl_data.get("panel_snv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted">Within Cardio Panel</div></div></div><div class="col-md-3"><div class="metric-card red"><div class="metric-value text-danger">' + (f"{pbwdl_data['total_sv_variants']:,}" if pbwdl_data.get("total_sv_variants", -1) not in (None, -1) else "N/A") + '</div><div class="text-muted">Cohort SV</div></div></div></div></div></div></section>' if pbwdl_data.get('n_samples_completed', 0) > 0 else ''}
 
   <!-- ── PIPELINE INFORMATION ─────────────────────────────────────────────── -->
   <section id="methods">
@@ -1729,6 +1548,12 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
   <section id="references">
     <div class="section-header"><h5 class="mb-0">References &amp; Citations</h5></div>
     <div class="card mb-4">
+      <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+        <span>References &amp; Citations</span>
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+                data-bs-toggle="collapse" data-bs-target="#refsCollapse">Show / Hide</button>
+      </div>
+      <div class="collapse" id="refsCollapse">
       <div class="card-body">
         <ol class="small" style="line-height:2">
           <li>Richards S, <em>et al.</em> Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the American College of Medical Genetics and Genomics and the Association for Molecular Pathology. <em>Genet Med</em>. 2015;17(5):405–424. <a href="https://doi.org/10.1038/gim.2015.30" target="_blank">doi:10.1038/gim.2015.30</a></li>
@@ -1755,6 +1580,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
           <li>Wickham H. <em>ggplot2: Elegant Graphics for Data Analysis.</em> Springer-Verlag; 2016. <a href="https://doi.org/10.1007/978-3-319-24277-4" target="_blank">doi:10.1007/978-3-319-24277-4</a></li>
           <li>Vasimuddin M, <em>et al.</em> Efficient architecture-aware acceleration of BWA-MEM for multicore systems. <em>IPDPS</em>. 2019. <a href="https://doi.org/10.1109/IPDPS.2019.00041" target="_blank">doi:10.1109/IPDPS.2019.00041</a> (BWA-MEM2)</li>
         </ol>
+      </div>
       </div>
     </div>
   </section>
@@ -1783,6 +1609,12 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
   <section id="glossary">
     <div class="section-header"><h5 class="mb-0">Glossary</h5></div>
     <div class="card mb-4">
+      <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+        <span>Glossary</span>
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+                data-bs-toggle="collapse" data-bs-target="#glossaryCollapse">Show / Hide</button>
+      </div>
+      <div class="collapse" id="glossaryCollapse">
       <div class="card-body pb-1">
         <p class="text-muted small mb-3">Click any term to expand its definition.</p>
         <div class="accordion accordion-flush" id="glossaryAccordion">
@@ -1948,6 +1780,7 @@ def generate_html(qc_data, cardio_data, narratives, figures_dir, config, output_
 
         </div><!-- /accordion -->
       </div>
+      </div><!-- /glossaryCollapse -->
     </div>
   </section>
 
