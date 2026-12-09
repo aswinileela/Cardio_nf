@@ -568,7 +568,9 @@ def main():
     gene_panel = {}
     with open(args.genes) as f:
         for row in csv.DictReader(f, delimiter='\t'):
-            gene_panel[row['gene']] = row
+            gene_key = row.get('gene') or row.get('approved_symbol') or row.get('Gene')
+            if gene_key:
+                gene_panel[gene_key] = row
 
     IMPACT_RANK = {'HIGH': 4, 'MODERATE': 3, 'LOW': 2, 'MODIFIER': 1}
 

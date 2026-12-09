@@ -57,13 +57,18 @@ process BCFTOOLS_MERGE {
     # Build sorted file list
     ls *.bcftools.vcf.gz | sort > vcf_list.txt
 
-    bcftools merge \\
-        --threads ${task.cpus} \\
-        --file-list vcf_list.txt \\
-        --missing-to-ref \\
-        --output-type z \\
-        --output cohort.bcftools.merged.vcf.gz 2>&1 | tee bcftools_merge.log
-    test \${PIPESTATUS[0]} -eq 0
+    n_vcfs=\$(wc -l < vcf_list.txt)
+    if [ "\$n_vcfs" -eq 1 ]; then
+        cp \$(cat vcf_list.txt) cohort.bcftools.merged.vcf.gz
+    else
+        bcftools merge \\
+            --threads ${task.cpus} \\
+            --file-list vcf_list.txt \\
+            --missing-to-ref \\
+            --output-type z \\
+            --output cohort.bcftools.merged.vcf.gz 2>&1 | tee bcftools_merge.log
+        test \${PIPESTATUS[0]} -eq 0
+    fi
 
     bcftools index --threads ${task.cpus} --csi cohort.bcftools.merged.vcf.gz
     """

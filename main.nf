@@ -305,11 +305,10 @@ def validateParams() {
     // Resolve panel names for display
     def panel_names = []
     params.panels.each { p ->
-        switch(p.toUpperCase()) {
-            case 'A': panel_names << 'Cardiomyopathy'; break
-            case 'B': panel_names << 'Congenital/Early-Onset'; break
-            case 'C': panel_names << 'Congenital Heart Disease'; break
-        }
+        def pu = p.toUpperCase()
+        if (pu == 'A') panel_names << 'Cardiomyopathy'
+        else if (pu == 'B') panel_names << 'Congenital/Early-Onset'
+        else if (pu == 'C') panel_names << 'Congenital Heart Disease'
     }
 
     log.info """
